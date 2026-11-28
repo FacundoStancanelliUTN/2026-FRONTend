@@ -36,6 +36,16 @@ const ProjectCreatePage = lazy(() =>
     default: module.ProjectCreatePage,
   })),
 );
+const ProjectsPage = lazy(() =>
+  import('../../features/projects/ProjectsPage.jsx').then((module) => ({
+    default: module.ProjectsPage,
+  })),
+);
+const DeliveriesPage = lazy(() =>
+  import('../../features/deliveries/DeliveriesPage.jsx').then((module) => ({
+    default: module.DeliveriesPage,
+  })),
+);
 const ProjectDetailPage = lazy(() =>
   import('../../features/projects/ProjectDetailPage.jsx').then((module) => ({
     default: module.ProjectDetailPage,
@@ -44,6 +54,11 @@ const ProjectDetailPage = lazy(() =>
 const TeamDetailPage = lazy(() =>
   import('../../features/teams/TeamDetailPage.jsx').then((module) => ({
     default: module.TeamDetailPage,
+  })),
+);
+const TeamDeliveriesPage = lazy(() =>
+  import('../../features/teams/TeamDeliveriesPage.jsx').then((module) => ({
+    default: module.TeamDeliveriesPage,
   })),
 );
 const DeliveryDetailPage = lazy(() =>
@@ -81,8 +96,12 @@ export default function App() {
           <Route path="comisiones/nueva" element={page(CommissionCreatePage)} />
           <Route path="comisiones/:commissionId" element={page(CommissionDetailPage)} />
           <Route path="comisiones/:commissionId/tps/nuevo" element={page(ProjectCreatePage)} />
+          <Route path="tps" element={page(ProjectsPage)} />
+          <Route path="entregas" element={page(DeliveriesPage)} />
           <Route path="tps/:projectId" element={page(ProjectDetailPage)} />
           <Route path="equipos/:teamId" element={page(TeamDetailPage)} />
+          <Route path="equipos/:teamId/entregas" element={page(TeamDeliveriesPage)} />
+          <Route path="equipos/:teamId/entregas/:deliveryId" element={page(DeliveryDetailPage)} />
           <Route path="entregas/:deliveryId" element={page(DeliveryDetailPage)} />
           <Route path="notificaciones" element={page(NotificationsPage)} />
           <Route path="debug/github" element={page(GithubDebugPage)} />

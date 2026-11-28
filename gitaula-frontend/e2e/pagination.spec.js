@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { installApi, commission } from './fixtures.js';
+import { installApi, commission, project, delivery } from './fixtures.js';
 
 test('comisiones: página remota, búsqueda global, tamaño y navegación atrás', async ({
   context,
@@ -65,7 +65,7 @@ test('notificaciones: busca anteriores a 100 y filtra sobre todos los resultados
   });
 });
 
-test('leer la última notificación de una página vuelve a una página válida', async ({
+test('al entrar con una página de avisos nuevos marca todo leído y corrige la página', async ({
   context,
   page,
 }) => {
@@ -78,17 +78,17 @@ test('leer la última notificación de una página vuelve a una página válida'
     createdAt: '2026-11-25T12:00:00',
   }));
   await page.goto('/notificaciones?status=UNREAD&page=1');
-  await expect(page.getByText('11–11 de 11')).toBeVisible();
-  await page.getByRole('button', { name: 'Marcar leída' }).click();
-  await expect(page.getByText('1–10 de 10')).toBeVisible();
+  await expect(page.getByText('0–0 de 0')).toBeVisible();
   await expect(page).not.toHaveURL(/page=1/);
-  await expect(page.getByRole('button', { name: 'Página siguiente' })).toBeDisabled();
+  expect(state.notifications.every((notice) => notice.isRead)).toBe(true);
+  await page.getByRole('tab', { name: 'Leídas', exact: true }).click();
+  await expect(page.getByText('1–10 de 11')).toBeVisible();
 });
 
 test('paginación y búsqueda en móvil sin desbordar la página', async ({ context, page }) => {
   await installApi(context);
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ['/comisiones', '/notificaciones']) {
+  for (const path of ['/comisiones', '/notificaciones', '/tps', '/entregas']) {
     await page.goto(path);
     await expect(page.getByRole('button', { name: 'Buscar', exact: true })).toBeVisible();
     await expect(page.getByText('1–1 de 1')).toBeVisible();
@@ -96,4 +96,112 @@ test('paginación y búsqueda en móvil sin desbordar la página', async ({ cont
       true,
     );
   }
+});
+
+test('TPs y entregas: páginas remotas, búsqueda global y filtros reinician la página', async ({
+  context,
+  page,
+}) => {
+  const state = await installApi(context);
+  state.dashboardProjects = Array.from({ length: 25 }, (_, i) => ({
+    ...project,
+    projectId: i + 10,
+    projectName: `TP ${String(i + 1).padStart(2, '0')}`,
+    commissionName: commission.commissionName,
+    role: 'TEACHER',
+  }));
+  state.dashboardDeliveries = Array.from({ length: 25 }, (_, i) => ({
+    ...delivery,
+    id: i + 100,
+    projectTitle: 'TP por etapas',
+    assignmentTitle: `Entrega ${String(i + 1).padStart(2, '0')}`,
+    teamName: 'Equipo 1',
+    role: 'TEACHER',
+    status: i < 12 ? 'APPROVED' : 'REVIEWING',
+  }));
+  await page.goto('/tps');
+  await expect(page.getByText('1–10 de 25')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Abrir trabajo práctico', exact: true })).toHaveCount(
+    10,
+  );
+  await page.getByRole('button', { name: 'Página siguiente' }).click();
+  await expect(page.getByText('11–20 de 25')).toBeVisible();
+  await page.getByLabel('Buscar TP o comisión').fill('TP 25');
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+  await expect(page.getByText('1–1 de 1')).toBeVisible();
+  expect(state.calls.filter((c) => c.path === '/api/projects').at(-1).query).toMatchObject({
+    page: '0',
+    q: 'TP 25',
+    role: 'TEACHER',
+  });
+  await page.goBack();
+  await expect(page.getByText('11–20 de 25')).toBeVisible();
+  await page.getByRole('combobox', { name: 'Por página' }).click();
+  await page.getByRole('option', { name: '20', exact: true }).click();
+  await expect(page.getByText('1–20 de 25')).toBeVisible();
+  await page.goto('/entregas?page=1');
+  await expect(page.getByText('11–20 de 25')).toBeVisible();
+  await page.getByRole('tab', { name: 'Aprobadas', exact: true }).click();
+  await expect(page.getByText('1–10 de 12')).toBeVisible();
+  await expect(page).not.toHaveURL(/page=1/);
+  await page.getByRole('button', { name: 'Página siguiente' }).click();
+  await expect(page.getByText('11–12 de 12')).toBeVisible();
+  await page.getByLabel('Buscar entrega por TP, nombre o equipo').fill('Entrega 12');
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+  await expect(page.getByText('1–1 de 1')).toBeVisible();
+  expect(state.calls.filter((c) => c.path === '/api/deliveries').at(-1).query).toMatchObject({
+    page: '0',
+    status: 'APPROVED',
+    q: 'Entrega 12',
+  });
+});
+
+test('comisión: participantes y TPs tienen paginación independiente y el docente no puede degradarse', async ({
+  context,
+  page,
+}) => {
+  const state = await installApi(context);
+  state.commissionProjects = Array.from({ length: 25 }, (_, i) => ({
+    ...project,
+    projectId: i + 20,
+    projectName: `TP comisión ${String(i + 1).padStart(2, '0')}`,
+  }));
+  state.participants = [
+    state.participants[0],
+    ...Array.from({ length: 24 }, (_, i) => ({
+      userId: i + 20,
+      githubLogin: `persona-${String(i + 1).padStart(2, '0')}`,
+      name: `Persona ${i + 1}`,
+      role: i === 0 ? 'TEACHER' : 'STUDENT',
+      status: 'ACTIVE',
+    })),
+  ];
+  await page.goto('/comisiones/1');
+  const projects = page.getByRole('tabpanel', { name: 'Trabajos prácticos', exact: true });
+  await expect(projects.getByText('1–10 de 25')).toBeVisible();
+  await projects.getByRole('button', { name: 'Página siguiente' }).click();
+  await expect(projects.getByText('11–20 de 25')).toBeVisible();
+  await page.getByRole('tab', { name: 'Participantes', exact: true }).click();
+  const participants = page.getByRole('tabpanel', { name: 'Participantes', exact: true });
+  await expect(participants.getByText('1–10 de 25')).toBeVisible();
+  const me = participants.getByRole('row').filter({ hasText: '@docente-test' });
+  await expect(me.getByRole('button', { name: 'Cambiar a alumno' })).toBeDisabled();
+  const anotherTeacher = participants.getByRole('row').filter({ hasText: '@persona-01' });
+  await expect(anotherTeacher.getByRole('button', { name: 'Cambiar a alumno' })).toBeEnabled();
+  await participants.getByRole('button', { name: 'Página siguiente' }).click();
+  await expect(participants.getByText('11–20 de 25')).toBeVisible();
+  await participants.getByLabel('Buscar participante').fill('Persona 24');
+  await participants.getByRole('button', { name: 'Buscar', exact: true }).click();
+  await expect(participants.getByText('1–1 de 1')).toBeVisible();
+  await page.getByRole('tab', { name: 'Trabajos prácticos', exact: true }).click();
+  await expect(projects.getByText('11–20 de 25')).toBeVisible();
+  await projects.getByLabel('Buscar TP de la comisión').fill('TP comisión 25');
+  await projects.getByRole('button', { name: 'Buscar', exact: true }).click();
+  await expect(projects.getByText('1–1 de 1')).toBeVisible();
+  expect(
+    state.calls.filter((c) => c.path === '/commissions/1/participants/search').at(-1).query.q,
+  ).toBe('Persona 24');
+  expect(
+    state.calls.filter((c) => c.path === '/commissions/1/projects/search').at(-1).query.q,
+  ).toBe('TP comisión 25');
 });

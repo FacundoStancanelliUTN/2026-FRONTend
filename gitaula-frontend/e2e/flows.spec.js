@@ -31,10 +31,7 @@ test('docente: alta de participante, error conservado, último docente y reactiv
   await expect(dialog).toBeHidden();
   await expect(page.getByText('@nuevo-test', { exact: true })).toBeVisible();
   const teacher = page.getByRole('row').filter({ hasText: '@docente-test' });
-  await teacher.getByRole('button', { name: 'Cambiar a alumno' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Confirmar', exact: true }).click();
-  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('último docente');
-  await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+  await expect(teacher.getByRole('button', { name: 'Cambiar a alumno' })).toBeDisabled();
   const student = page.getByRole('row').filter({ hasText: '@alumno-test' });
   await student.getByRole('button', { name: 'Desactivar' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Confirmar', exact: true }).click();
@@ -76,9 +73,14 @@ test('docente: crear y editar TP, elegir integrante, confirmar equipo y reintent
   await dialog.getByLabel('Nombre del equipo').fill('Equipo nuevo');
   await dialog.getByRole('combobox', { name: 'Integrantes' }).fill('otro');
   await page.getByRole('option', { name: /otra estudiante/i }).click();
-  state.delayMutation = 350;
+  let finishMutation;
+  state.mutationGate = new Promise((resolve) => {
+    finishMutation = resolve;
+  });
   await dialog.getByRole('button', { name: 'Crear equipo', exact: true }).click();
   await expect(dialog.getByRole('button', { name: 'Creando…' })).toBeDisabled();
+  finishMutation();
+  state.mutationGate = null;
   await expect(dialog).toBeHidden();
   expect(state.calls.find((c) => c.path === '/projects/3/teams').body).toEqual({
     teamName: 'Equipo nuevo',
@@ -104,20 +106,26 @@ test('evaluación: error y refetch conservan borrador; resolver cambio remoto an
   await page.goto('/entregas/5');
   await page.getByLabel('Diseño (máximo 10)').fill('8');
   await page.getByLabel('Devolución general').fill('Buen diseño');
-  await page.getByRole('button', { name: 'Guardar evaluación' }).click();
+  await page.getByRole('radio', { name: 'Aprobar entrega', exact: true }).check();
+  await page.getByRole('button', { name: /Guardar evaluación|Elegí un resultado/ }).click();
   await expect(page.getByText('No se pudo guardar la evaluación.')).toBeVisible();
   await expect(page.getByLabel('Devolución general')).toHaveValue('Buen diseño');
   state.delivery.rubric = { name: 'Nueva rúbrica', criteria: [{ name: 'Diseño', maxScore: 20 }] };
   state.rubric = state.delivery.rubric;
   await page.clock.fastForward(31_000);
-  await expect(page.getByText(/La evaluación o la rúbrica cambiaron/)).toBeVisible();
+  await expect(page.getByText(/Cambió la rúbrica de esta entrega/)).toBeVisible();
   await expect(page.getByLabel('Devolución general')).toHaveValue('Buen diseño');
-  await expect(page.getByRole('button', { name: 'Guardar evaluación' })).toBeDisabled();
-  await page.getByRole('button', { name: 'Cargar versión actual' }).click();
+  await expect(
+    page.getByRole('button', { name: /Guardar evaluación|Elegí un resultado/ }),
+  ).toBeDisabled();
+  await page.getByRole('button', { name: 'Revisar cambios', exact: true }).click();
+  await page.getByRole('button', { name: 'Conservar mi borrador' }).click();
+  await expect(page.getByLabel('Diseño (máximo 20)')).toHaveValue('8');
+  await expect(page.getByLabel('Devolución general')).toHaveValue('Buen diseño');
   await page.getByLabel('Diseño (máximo 20)').fill('16');
   await page.getByLabel('Devolución general').fill('Revisión actual');
   state.failEvaluation = false;
-  await page.getByRole('button', { name: 'Guardar evaluación' }).click();
+  await page.getByRole('button', { name: /Guardar evaluación|Elegí un resultado/ }).click();
   await expect(page.getByText('Puntaje: 16 / 20')).toBeVisible();
 });
 
@@ -131,7 +139,9 @@ test('alumno: acciones propias, entrega y acceso denegado sin cerrar sesión', a
   await page.getByRole('tab', { name: 'Equipos', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Confirmar equipo' })).toHaveCount(0);
   await page.goto('/entregas/5');
-  await expect(page.getByRole('button', { name: 'Guardar evaluación' })).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: /Guardar evaluación|Elegí un resultado/ }),
+  ).toHaveCount(0);
   await page.getByRole('button', { name: 'Marcar lista para revisión' }).click();
   await expect(page.getByText('La entrega está esperando una revisión docente.')).toBeVisible();
   state.forbiddenProject = true;
@@ -231,8 +241,8 @@ test('notificaciones y reasignación tienen efecto visible', async ({ context, p
     memberUserIds: [9],
   });
   await page.goto('/notificaciones');
-  await page.getByRole('button', { name: 'Marcar leída' }).click();
   await expect(page.getByText('Leída', { exact: true })).toBeVisible();
+  expect(state.notifications.every((n) => n.isRead)).toBe(true);
   await page.goto('/equipos/2');
   await page.getByRole('combobox', { name: 'Mover a alumno-test' }).click();
   await page.getByRole('option', { name: 'Equipo destino', exact: true }).click();
@@ -253,8 +263,11 @@ test('alumno: crear equipo propio, salir y unirse a uno abierto', async ({ conte
   await page.getByRole('link', { name: 'Ver equipo e integrantes' }).click();
   await page.getByRole('button', { name: 'Salir del equipo' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Confirmar', exact: true }).click();
-  await expect(page).toHaveURL(/\/tps\/3$/);
-  await page.getByRole('tab', { name: 'Equipos', exact: true }).click();
+  await expect(page).toHaveURL('/tps/3?seccion=equipos');
+  await expect(page.getByRole('tab', { name: 'Equipos', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await page
     .getByRole('row')
     .filter({ hasText: 'Equipo de prueba' })
@@ -275,7 +288,9 @@ test('sesión vencida por polling: login sin carga infinita y sin datos privados
   await page.clock.fastForward(31_000);
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('button', { name: 'Ingresar con GitHub' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Guardar evaluación' })).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: /Guardar evaluación|Elegí un resultado/ }),
+  ).toHaveCount(0);
 });
 
 test('rúbrica: validar duplicados y publicar criterios para evaluación', async ({
@@ -284,24 +299,26 @@ test('rúbrica: validar duplicados y publicar criterios para evaluación', async
 }) => {
   const state = await installApi(context);
   await page.goto('/tps/3');
-  await page.getByRole('tab', { name: 'Rúbrica', exact: true }).click();
-  await page.getByRole('button', { name: 'Configurar rúbrica' }).click();
+  await page.getByRole('tab', { name: 'Rúbricas', exact: true }).click();
+  await page.getByRole('button', { name: 'Configurar Entrega inicial' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: 'Agregar criterio' }).click();
-  await dialog.getByLabel('Criterio 2').fill('Diseño');
-  await dialog.getByLabel('Puntaje máximo 2').fill('5');
-  await dialog.getByRole('button', { name: 'Guardar rúbrica' }).click();
+  await dialog.getByRole('button', { name: 'Agregar rúbrica' }).click();
+  await dialog.getByRole('textbox', { name: 'Rúbrica 2', exact: true }).fill('Diseño');
+  await dialog.getByLabel('Puntaje máximo de la rúbrica 2', { exact: true }).fill('5');
+  await dialog.getByRole('button', { name: 'Guardar cambios' }).click();
   await expect(
-    dialog.getByText('Usá nombres únicos y puntajes máximos mayores que cero.'),
+    dialog.getByText('Completá las rúbricas con nombres únicos y puntajes mayores que cero.'),
   ).toBeVisible();
-  await dialog.getByLabel('Criterio 2').fill('Pruebas');
-  await dialog.getByRole('button', { name: 'Guardar rúbrica' }).click();
+  await dialog.getByRole('textbox', { name: 'Rúbrica 2', exact: true }).fill('Pruebas');
+  await dialog.getByRole('button', { name: 'Guardar cambios' }).click();
   await expect(dialog).toBeHidden();
   expect(state.rubric.criteria).toEqual([
     { name: 'Diseño', maxScore: 10 },
     { name: 'Pruebas', maxScore: 5 },
   ]);
-  await expect(page.getByText('Pruebas · Máximo: 5')).toBeVisible();
+  await expect(
+    page.getByRole('tabpanel', { name: 'Rúbricas' }).getByText('Pruebas · Máximo: 5'),
+  ).toBeVisible();
 });
 
 test('comisión: alta con período anual e identidad de sesión', async ({ context, page }) => {
@@ -321,21 +338,97 @@ test('comisión: alta con período anual e identidad de sesión', async ({ conte
   ).toMatchObject({ creatorUserId: 7, subjectName: 'Algoritmos', year: 2027, term: 'ANNUAL' });
 });
 
-test('docente: tomar revisión y aprobar sin confundir con evaluación formal', async ({
+test('docente: puntajes, devolución y aprobación se guardan en una sola operación', async ({
   context,
   page,
 }) => {
   const state = await installApi(context);
+  await page.setViewportSize({ width: 1440, height: 1000 });
   state.delivery.status = 'SUBMITTED';
   state.delivery.allowedActions = ['REVIEWING'];
+  await page.clock.install();
   await page.goto('/entregas/5');
-  await page.getByRole('button', { name: 'Tomar revisión', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Aprobar entrega' })).toBeVisible();
-  await page.getByRole('button', { name: 'Aprobar entrega' }).click();
+  await expect(page.getByRole('button', { name: 'Tomar revisión', exact: true })).toHaveCount(0);
   await expect(
-    page.getByText('La revisión está aprobada. La evaluación formal se muestra por separado.'),
+    page.getByRole('button', { name: 'Elegí un resultado para guardar' }),
+  ).toBeDisabled();
+  await page.getByLabel('Diseño (máximo 10)').fill('8');
+  await page.getByLabel('Devolución general').fill('Buen diseño');
+  await page.getByRole('radio', { name: 'Aprobar entrega', exact: true }).check();
+  await page.getByRole('button', { name: 'Guardar evaluación y aprobar', exact: true }).click();
+  await expect(page.getByText('Puntaje: 8 / 10')).toBeVisible();
+  await expect(
+    page.getByText(
+      'La entrega está aprobada. Consultá los puntajes y la devolución de la evaluación.',
+    ),
   ).toBeVisible();
-  await expect(page.getByText('Todavía no hay evaluación formal.')).toBeVisible();
+  expect(
+    state.calls.filter((c) => c.method === 'PATCH' && c.path === '/deliveries/5'),
+  ).toHaveLength(0);
+  expect(
+    state.calls.filter((c) => c.method === 'PUT' && c.path === '/deliveries/5/evaluation'),
+  ).toMatchObject([
+    {
+      body: {
+        resolution: 'APPROVED',
+        feedback: 'Buen diseño',
+        scores: [{ criterion: 'Diseño', score: 8 }],
+      },
+    },
+  ]);
+  await page.clock.fastForward(31_000);
+  await expect(page.getByRole('button', { name: 'Revisar cambios', exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Devolución general')).toHaveCount(0);
+  await expect(
+    page.getByText('La evaluación ya está guardada y no se puede modificar.'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Guardar evaluación y aprobar', exact: true }),
+  ).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByLabel('Devolución general')).toHaveCount(0);
+  await expect(page.getByText('Puntaje: 8 / 10')).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: 'verification/screenshots/evaluacion-conjunta-desktop.png',
+    animations: 'disabled',
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: 'verification/screenshots/evaluacion-conjunta-mobile.png',
+    animations: 'disabled',
+    fullPage: true,
+  });
+});
+
+test('docente: solicitar cambios incluye puntajes y devolución, alumno ve el conjunto', async ({
+  context,
+  page,
+}) => {
+  const state = await installApi(context);
+  await page.goto('/entregas/5');
+  await page.getByLabel('Diseño (máximo 10)').fill('3');
+  await page.getByLabel('Devolución general').fill('Corregir las dependencias del diseño');
+  await page.getByRole('radio', { name: 'Solicitar cambios', exact: true }).check();
+  await page
+    .getByRole('button', { name: 'Guardar evaluación y solicitar cambios', exact: true })
+    .click();
+  await expect(page.getByText('Puntaje: 3 / 10')).toBeVisible();
+  expect(state.delivery.status).toBe('CHANGES_REQUESTED');
+  state.role = 'STUDENT';
+  state.delivery.currentRole = 'STUDENT';
+  state.delivery.allowedActions = ['SUBMITTED'];
+  state.delivery.allowedResolutions = [];
+  await page.reload();
+  await expect(page.getByText('Puntaje: 3 / 10')).toBeVisible();
+  await expect(
+    page.getByText('Corregir las dependencias del diseño', { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Enviar correcciones' })).toBeVisible();
 });
 
 test('error de /me de fondo conserva evaluación en edición y permite reintento', async ({

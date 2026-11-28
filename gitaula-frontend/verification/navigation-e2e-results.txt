@@ -1,0 +1,88 @@
+
+> gitaula-frontend@1.0.0 test:e2e
+> playwright test --workers=2
+
+
+Running 35 tests using 2 workers
+
+(node:85870) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:85869) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 e2e/flows.spec.js:14:1 › docente: alta de participante, error conservado, último docente y reactivación (9.5s)
+  ✓   2 e2e/flows.spec.js:47:1 › docente: crear y editar TP, elegir integrante, confirmar equipo y reintentar repo (13.1s)
+  ✓   3 e2e/flows.spec.js:103:1 › evaluación: error y refetch conservan borrador; resolver cambio remoto antes de guardar (7.6s)
+  ✓   4 e2e/flows.spec.js:135:1 › alumno: acciones propias, entrega y acceso denegado sin cerrar sesión (8.6s)
+  ✓   5 e2e/flows.spec.js:157:1 › OAuth: recupera entrega directa, un solo canje en StrictMode y URL limpia (5.5s)
+  ✓   7 e2e/flows.spec.js:192:1 › conexión: error de /me permite reintento sin afirmar expiración (3.9s)
+  ✓   6 e2e/flows.spec.js:171:1 › logout: fallo preserva identidad; reintento y sincronización entre pestañas (7.3s)
+  ✓   9 e2e/flows.spec.js:238:1 › notificaciones y reasignación tienen efecto visible (7.5s)
+  ✓   8 e2e/flows.spec.js:205:1 › formularios: aviso al navegar y al cerrar diálogo; foco de retorno (12.5s)
+  ✓  11 e2e/flows.spec.js:282:1 › sesión vencida por polling: login sin carga infinita y sin datos privados tardíos (8.3s)
+  ✓  10 e2e/flows.spec.js:257:1 › alumno: crear equipo propio, salir y unirse a uno abierto (15.3s)
+  ✓  12 e2e/flows.spec.js:299:1 › rúbrica: validar duplicados y publicar criterios para evaluación (11.8s)
+  ✓  13 e2e/flows.spec.js:325:1 › comisión: alta con período anual e identidad de sesión (10.5s)
+  ✓  14 e2e/flows.spec.js:342:1 › docente: puntajes, devolución y aprobación se guardan en una sola operación (10.7s)
+  ✓  15 e2e/flows.spec.js:402:1 › docente: solicitar cambios incluye puntajes y devolución, alumno ve el conjunto (12.2s)
+  ✓  16 e2e/flows.spec.js:429:1 › error de /me de fondo conserva evaluación en edición y permite reintento (7.9s)
+  ✓  18 e2e/flows.spec.js:480:1 › selector de integrantes conserva docentes activos admitidos por el contrato (7.7s)
+  ✓  17 e2e/flows.spec.js:453:1 › creación incierta: reconciliar estado antes de permitir otro intento (12.6s)
+  ✓  19 e2e/flows.spec.js:497:1 › TP individual permite ocupar un equipo abierto que quedó vacío (6.5s)
+  ✓  20 e2e/navigation.spec.js:14:1 › campana: total sin leer independiente de página y filtros; falla de lectura conserva punto y polling lo actualiza (10.3s)
+  ✓  22 e2e/navigation.spec.js:134:1 › entrega: cambiar entre evaluación, actividad y métricas conserva borrador; salir sigue protegido (10.4s)
+  ✓  21 e2e/navigation.spec.js:69:1 › navegación: accesos directos a TPs y entregas, secciones enlazables y regreso al contexto correcto (19.3s)
+  ✓  23 e2e/navigation.spec.js:169:1 › listados directos: respetan el rol, buscan y filtran sin mezclar entregas ajenas (5.2s)
+  ✓  25 e2e/pagination.spec.js:4:1 › comisiones: página remota, búsqueda global, tamaño y navegación atrás (7.4s)
+  ✓  24 e2e/navigation.spec.js:217:1 › móvil: campana visible a 320px, menú completo y secciones sin desbordes (10.6s)
+  ✓  27 e2e/pagination.spec.js:68:1 › leer la última notificación de una página vuelve a una página válida (3.9s)
+  ✓  26 e2e/pagination.spec.js:37:1 › notificaciones: busca anteriores a 100 y filtra sobre todos los resultados (6.4s)
+  ✓  28 e2e/pagination.spec.js:88:1 › paginación y búsqueda en móvil sin desbordar la página (4.7s)
+  ✓  29 e2e/visual.spec.js:20:3 › verificación visual desktop de pantallas y diálogos (39.1s)
+  ✓  30 e2e/visual.spec.js:20:3 › verificación visual mobile de pantallas y diálogos (42.9s)
+  ✓  31 e2e/work-view.spec.js:60:1 › selector filtra Inicio, comisiones y totales en servidor; conserva elección al navegar (8.7s)
+  ✓  32 e2e/work-view.spec.js:88:1 › alumno inicia en su vista y puede elegir una vista docente vacía sin obtener permisos (24.4s)
+  ✓  34 e2e/work-view.spec.js:131:1 › vista seleccionada no altera el rol de una comisión abierta por enlace directo (4.4s)
+  ✘  33 e2e/work-view.spec.js:109:1 › cambiar de vista respeta borradores y solicita un solo descarte (19.6s)
+  ✓  35 e2e/work-view.spec.js:149:1 › selector accesible por teclado y cabecera sin desbordes en móvil (4.7s)
+
+
+  1) e2e/work-view.spec.js:109:1 › cambiar de vista respeta borradores y solicita un solo descarte ─
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('combobox', { name: 'Vista', exact: true })
+    Expected substring: "Docente"
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('combobox', { name: 'Vista', exact: true }) with timeout 5000ms
+      - waiting for getByRole('combobox', { name: 'Vista', exact: true })
+
+
+      120 |     .click();
+      121 |   await expect(page.getByLabel('Devolución general')).toHaveValue('Borrador docente');
+    > 122 |   await expect(page.getByRole('combobox', { name: 'Vista', exact: true })).toContainText('Docente');
+          |                                                                            ^
+      123 |   await expect(page.getByRole('dialog', { name: 'Tenés cambios sin guardar' })).toBeHidden();
+      124 |   await select(page, 'Alumno');
+      125 |   await page.getByRole('button', { name: 'Descartar y continuar' }).click();
+        at /Users/facu/2026-1c-FRONTend-mn-grupo-12/gitaula-frontend/e2e/work-view.spec.js:122:76
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/work-view-cambiar-de-vista-3b79d-y-solicita-un-solo-descarte/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/work-view-cambiar-de-vista-3b79d-y-solicita-un-solo-descarte/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/work-view-cambiar-de-vista-3b79d-y-solicita-un-solo-descarte/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/work-view-cambiar-de-vista-3b79d-y-solicita-un-solo-descarte/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    e2e/work-view.spec.js:109:1 › cambiar de vista respeta borradores y solicita un solo descarte ──
+  34 passed (3.5m)

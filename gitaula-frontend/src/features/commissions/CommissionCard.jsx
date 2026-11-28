@@ -12,7 +12,7 @@ export function CommissionCard({ commission }) {
           <Typography color="text.secondary">
             {commission.commissionName} · {label(commission.term)} {commission.year}
           </Typography>
-          <Button component={Link} to={`/comisiones/${commission.commissionId}`}>
+          <Button variant="outlined" component={Link} to={`/comisiones/${commission.commissionId}`}>
             Ver comisión
           </Button>
         </Stack>

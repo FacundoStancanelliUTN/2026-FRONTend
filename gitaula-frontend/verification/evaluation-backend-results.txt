@@ -1,0 +1,7 @@
+Comando: ./mvnw -o -Dtest=AcademicWorkflowIntegrationTest,PaginationIntegrationTest test
+MySQL local; GitHubClient y TaskScheduler simulados.
+
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 60.03 s -- in com.gitaula.pagination.PaginationIntegrationTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 18.46 s -- in com.gitaula.academic.AcademicWorkflowIntegrationTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

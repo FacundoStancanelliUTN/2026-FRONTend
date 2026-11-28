@@ -1,10 +1,10 @@
 import { QueryWarning } from '../../shared/ui/QueryWarning.jsx';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Alert, Button, Paper, Stack, Tab, Tabs, Typography } from '@mui/material';
+import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
 import { useProject, useUpdateProject } from './hooks.js';
 import { ProjectForm } from './ProjectForm.jsx';
-import { RubricPanel } from './RubricPanel.jsx';
+import { AssignmentsPanel } from './AssignmentsPanel.jsx';
 import { TeamsTable } from '../teams/TeamsTable.jsx';
 import { CreateTeamDialog } from '../teams/CreateTeamDialog.jsx';
 import { FormDialog } from '../../shared/ui/FormDialog.jsx';
@@ -12,6 +12,9 @@ import { ErrorState } from '../../shared/ui/ErrorState.jsx';
 import { LoadingState } from '../../shared/ui/LoadingState.jsx';
 import { PageHeader } from '../../shared/ui/PageHeader.jsx';
 import { useCurrentUser } from '../auth/useCurrentUser.js';
+import { SectionTabs } from '../../shared/ui/SectionTabs.jsx';
+import { NavigationCard } from '../../shared/ui/NavigationCard.jsx';
+import { useSectionNavigation } from '../../shared/lib/useSectionNavigation.js';
 import { calendarDate, label } from '../../shared/lib/domain';
 export function ProjectDetailPage() {
   const { projectId } = useParams();
@@ -20,7 +23,7 @@ export function ProjectDetailPage() {
   const [editing, setEditing] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useSectionNavigation(['resumen', 'equipos', 'entregas', 'rubrica']);
   const update = useUpdateProject(projectId, () => {
     setDirty(false);
     setEditing(false);
@@ -60,67 +63,93 @@ export function ProjectDetailPage() {
       >
         {data.description ?? 'Sin descripción'}
       </PageHeader>
-      <Tabs
+      <SectionTabs
+        label="Secciones del TP"
+        id="project"
         value={tab}
-        onChange={(_, value) => setTab(value)}
-        aria-label="Secciones del TP"
-        variant="scrollable"
-        allowScrollButtonsMobile
-      >
-        {['Resumen', 'Equipos', 'Rúbrica'].map((title, index) => (
-          <Tab
-            key={title}
-            label={title}
-            id={`project-tab-${index}`}
-            aria-controls={`project-panel-${index}`}
-          />
-        ))}
-      </Tabs>
+        onChange={setTab}
+        sections={[
+          { key: 'resumen', title: 'Resumen', description: 'Consigna, fechas y configuración' },
+          { key: 'equipos', title: 'Equipos', description: 'Integrantes y repositorios' },
+          { key: 'entregas', title: 'Entregas', description: 'Revisión, puntajes y devoluciones' },
+          { key: 'rubrica', title: 'Rúbricas', description: 'Criterios de cada entrega' },
+        ]}
+      />
       <section
         role="tabpanel"
-        id="project-panel-0"
-        aria-labelledby="project-tab-0"
-        hidden={tab !== 0}
+        id="project-panel-resumen"
+        aria-labelledby="project-tab-resumen"
+        hidden={tab !== 'resumen'}
       >
-        <Paper variant="outlined" sx={{ p: 3 }}>
-          <Stack spacing={2}>
-            <Typography variant="h2">Fechas y modalidad</Typography>
-            <Typography>
-              Entrega: {calendarDate(data.dueDate)} (UTC, hasta el final del día)
-            </Typography>
-            <Typography>
-              Límite de equipos: {calendarDate(data.teamFormationDeadline)} (UTC)
-            </Typography>
-            <Typography>
-              {label(data.type)} · {label(data.teamFormationMode)}
-            </Typography>
-            <Typography>
-              {data.allowLate
-                ? 'Se pueden marcar entregas para revisión después del vencimiento.'
-                : 'No se admiten entregas después del vencimiento.'}
-            </Typography>
-            <Typography variant="h2">Configuración de GitHub</Typography>
-            <Typography>Organización: {data.targetOrg ?? 'Sin configurar'}</Typography>
-            <Typography>
-              Template:{' '}
-              {data.templateOwner && data.templateRepo
-                ? `${data.templateOwner}/${data.templateRepo}`
-                : 'Sin configurar'}
-            </Typography>
-            {(!data.targetOrg || !data.templateOwner || !data.templateRepo) && (
-              <Alert severity="warning">
-                Falta configuración para crear los repositorios. Un docente puede completarla desde
-                Editar TP.
-              </Alert>
-            )}
-          </Stack>
-        </Paper>
+        <Stack spacing={3}>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
+              gap: 2,
+            }}
+          >
+            <NavigationCard
+              title={isTeacher ? 'Equipos e integrantes' : 'Mi equipo'}
+              to={`/tps/${projectId}?seccion=equipos`}
+              action="Ir a equipos"
+            >
+              {isTeacher
+                ? 'Administrá integrantes, confirmá equipos y consultá sus repositorios.'
+                : 'Buscá tu equipo, sus integrantes y el repositorio para trabajar.'}
+            </NavigationCard>
+            <NavigationCard
+              title="Entregas y evaluaciones"
+              to={`/tps/${projectId}?seccion=entregas`}
+              action="Ir a entregas"
+            >
+              {isTeacher
+                ? 'Publicá nuevas entregas y evaluá las presentaciones de los equipos.'
+                : 'Presentá cada entrega y consultá su devolución y puntajes.'}
+            </NavigationCard>
+            <NavigationCard
+              title="Rúbricas de las entregas"
+              to={`/tps/${projectId}?seccion=rubrica`}
+              action="Ver rúbricas"
+            >
+              Cada entrega tiene sus criterios y puntajes máximos de evaluación.
+            </NavigationCard>
+          </Box>
+          <Paper variant="outlined" sx={{ p: 3 }}>
+            <Stack spacing={2}>
+              <Typography variant="h2">Fechas y modalidad</Typography>
+              <Typography>
+                Las fechas y las políticas de presentación se configuran en cada entrega.
+              </Typography>
+              <Typography>
+                Límite de equipos: {calendarDate(data.teamFormationDeadline)} (UTC)
+              </Typography>
+              <Typography>
+                {label(data.type)} · {label(data.teamFormationMode)}
+              </Typography>
+              <Typography variant="h2">Configuración de GitHub</Typography>
+              <Typography>Organización: {data.targetOrg ?? 'Sin configurar'}</Typography>
+              <Typography>
+                Template:{' '}
+                {data.templateOwner && data.templateRepo
+                  ? `${data.templateOwner}/${data.templateRepo}`
+                  : 'Sin configurar'}
+              </Typography>
+              {(!data.targetOrg || !data.templateOwner || !data.templateRepo) && (
+                <Alert severity="warning">
+                  Falta configuración para crear los repositorios. Un docente puede completarla
+                  desde Editar TP.
+                </Alert>
+              )}
+            </Stack>
+          </Paper>
+        </Stack>
       </section>
       <section
         role="tabpanel"
-        id="project-panel-1"
-        aria-labelledby="project-tab-1"
-        hidden={tab !== 1}
+        id="project-panel-equipos"
+        aria-labelledby="project-tab-equipos"
+        hidden={tab !== 'equipos'}
       >
         <Stack spacing={2}>
           <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
@@ -131,7 +160,7 @@ export function ProjectDetailPage() {
               </Button>
             )}
           </Stack>
-          <TeamsTable teams={visibleTeams} isTeacher={isTeacher} />
+          <TeamsTable teams={visibleTeams} isTeacher={isTeacher} projectId={projectId} />
           {!isTeacher &&
             !ownTeam &&
             open &&
@@ -148,6 +177,7 @@ export function ProjectDetailPage() {
                       (data.type !== 'INDIVIDUAL' || team.memberUserIds.length === 0),
                   )}
                   canJoin
+                  projectId={projectId}
                 />
               </>
             )}
@@ -160,11 +190,19 @@ export function ProjectDetailPage() {
       </section>
       <section
         role="tabpanel"
-        id="project-panel-2"
-        aria-labelledby="project-tab-2"
-        hidden={tab !== 2}
+        id="project-panel-entregas"
+        aria-labelledby="project-tab-entregas"
+        hidden={tab !== 'entregas'}
       >
-        <RubricPanel projectId={projectId} isTeacher={isTeacher} />
+        <AssignmentsPanel projectId={projectId} isTeacher={isTeacher} />
+      </section>
+      <section
+        role="tabpanel"
+        id="project-panel-rubrica"
+        aria-labelledby="project-tab-rubrica"
+        hidden={tab !== 'rubrica'}
+      >
+        <AssignmentsPanel projectId={projectId} isTeacher={isTeacher} rubricsOnly />
       </section>
       <FormDialog
         open={editing && isTeacher}

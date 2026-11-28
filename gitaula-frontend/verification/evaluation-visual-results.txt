@@ -1,0 +1,14 @@
+
+> gitaula-frontend@1.0.0 test:e2e
+> playwright test --grep puntajes, devolución y aprobación --workers=1
+
+[WebServer] (node:84042) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:84065) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/flows.spec.js:334:1 › docente: puntajes, devolución y aprobación se guardan en una sola operación (3.5s)
+
+  1 passed (7.3s)

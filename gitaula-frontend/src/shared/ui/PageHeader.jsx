@@ -5,7 +5,7 @@ export function PageHeader({ eyebrow, title, children, actions }) {
       component="header"
       direction={{ xs: 'column', sm: 'row' }}
       spacing={2}
-      sx={{ ...{ mb: 3 }, justifyContent: 'space-between' }}
+      sx={{ justifyContent: 'space-between' }}
     >
       <Box sx={{ minWidth: 0 }}>
         <Typography variant="overline" color="text.secondary">
@@ -17,7 +17,10 @@ export function PageHeader({ eyebrow, title, children, actions }) {
         {children && <Box sx={{ mt: 1, color: 'text.secondary' }}>{children}</Box>}
       </Box>
       {actions && (
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+        <Stack
+          direction="row"
+          sx={{ alignItems: 'flex-start', flexWrap: 'wrap', gap: 1, flexShrink: 0 }}
+        >
           {actions}
         </Stack>
       )}

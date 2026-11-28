@@ -19,7 +19,7 @@ La sesión está representada por una cookie HttpOnly. El backend verifica que e
 - `PUT/DELETE /teams/{id}/members/me`: pertenencia propia antes de confirmarse y dentro del plazo.
 - `PATCH /teams/{id}/members/{userId}` con `{teamId}`: reasignación docente.
 - `POST /teams/{id}/repository`: aprovisionamiento/reintento y sincronización del roster.
-- `GET /deliveries/{id}`: detalle, actividad, métricas, rúbrica, evaluación y `allowedActions`.
+- `GET /deliveries/{id}`: detalle, actividad, métricas, rúbrica, evaluación, `allowedActions` y `allowedResolutions`.
 - `PATCH /deliveries/{id}` con `{status}`: acciones autorizadas según actor y estado.
 - `GET/PUT /projects/{id}/rubric`, `PUT /deliveries/{id}/evaluation`: rúbricas y evaluación formal.
 - `GET /api/dashboard`, `GET /api/notifications`, `PATCH /api/notifications/{id}/read`.
@@ -49,9 +49,6 @@ actualizan actividad/estados y sólo son consultables para repos autorizados.
   conserva el borrador y exige revisar la versión nueva; una escritura concurrente
   que todavía no se recibió requiere control de concurrencia backend para ser
   impedida de forma atómica.
-- No se modificó el backend durante esta migración. OAuth autenticado,
-  aprovisionamiento real, aceptación de invitaciones y webhooks reales requieren
-  verificación externa con cuenta y configuración de GitHub.
 
 
 ## Actualización: búsqueda paginada (2026-11-25)
@@ -85,3 +82,55 @@ actualizan actividad/estados y sólo son consultables para repos autorizados.
   en la autorización de los recursos. Al abrir una URL directa manda el rol real.
 - El frontend y backend deben actualizarse juntos por el resumen de roles y el
   campo agregado al dashboard.
+
+
+## Evaluación y resolución conjunta (2026-11-27)
+
+`PUT /deliveries/{id}/evaluation` recibe:
+
+```json
+{
+  "feedback": "Devolución para el equipo",
+  "resolution": "APPROVED",
+  "scores": [{ "criterion": "Nombre de criterio existente", "score": 8 }]
+}
+```
+
+- `resolution` es obligatorio y admite `APPROVED` o `CHANGES_REQUESTED`.
+  Puntajes completos y dentro de la rúbrica, devolución y autorización docente
+  se validan antes de modificar la entrega.
+- Evaluación, transición, actividad y notificación se guardan en la misma
+  transacción, con bloqueo de la entrega. Desde `SUBMITTED` se registra el inicio
+  de revisión y su resultado en esa operación; también admite `REVIEWING`.
+- En `APPROVED` o `CHANGES_REQUESTED` se pueden editar puntajes y devolución
+  conservando el resultado. Para aprobar correcciones el alumno debe volver a
+  enviar la entrega. No se reabre una aprobación por editar la devolución.
+- `GET /deliveries/{id}` agrega `allowedResolutions`, calculado por el backend:
+  ambas opciones durante una revisión docente, sólo el resultado vigente en una
+  entrega resuelta y ninguna para alumnos o entregas que aún no se pueden evaluar.
+- El `PUT` devuelve la evaluación guardada con `resolution`. La migración V8
+  agrega `evaluaciones.resolucion`, nullable para registros anteriores; no se
+  inventa la resolución histórica a partir del estado actual de la entrega.
+- `PATCH /deliveries/{id}` mantiene envío del alumno e inicio de revisión, pero
+  rechaza `APPROVED` y `CHANGES_REQUESTED` por separado con HTTP 409. El frontend
+  ofrece el inicio y resolución dentro del formulario conjunto.
+- Una review GitHub docente puede pasar de `SUBMITTED` a `REVIEWING` y se registra
+  como actividad técnica. No aprueba ni solicita correcciones académicas por sí sola.
+- FE y BE deben actualizarse juntos. Esta transacción no sustituye el control de
+  versiones pendiente para evitar sobrescrituras entre dos docentes (F04).
+
+
+## Navegación y campana (2026-11-27)
+
+- Las rutas SPA `/tps` y `/entregas` ofrecen acceso directo a los recursos del
+  usuario. Reutilizan `GET /api/dashboard?role=TEACHER|STUDENT`; no agregan
+  endpoints ni cambian permisos. La búsqueda y filtros de estos dos resúmenes
+  recorren el conjunto completo que devuelve el dashboard vigente.
+- Las secciones se enlazan con `?seccion=...`: `trabajos|participantes` en una
+  comisión, `resumen|equipos|entregas|rubrica` en un TP y
+  `evaluacion|actividad|metricas` en una entrega.
+- La campana consulta `GET /api/notifications?page=0&size=1&q=&status=UNREAD` y
+  usa `totalElements`. No calcula el indicador desde la página abierta ni
+  descarga el historial completo. Comparte la invalidación de notificaciones
+  al marcar como leída y al guardar operaciones académicas.
+- No se requirieron cambios de backend para esta reorganización.

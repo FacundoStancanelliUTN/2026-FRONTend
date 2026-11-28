@@ -29,6 +29,7 @@ export default defineConfig(({ mode }) => {
         '/projects': env.VITE_BACKEND_URL || 'http://localhost:8080',
         '/teams': env.VITE_BACKEND_URL || 'http://localhost:8080',
         '/deliveries': env.VITE_BACKEND_URL || 'http://localhost:8080',
+        '/assignments': env.VITE_BACKEND_URL || 'http://localhost:8080',
         '/users': env.VITE_BACKEND_URL || 'http://localhost:8080',
       },
     },

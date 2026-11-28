@@ -5,10 +5,15 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProjectDetailPage } from './ProjectDetailPage.jsx';
 import { teamsApi } from '../teams/api.js';
+import { keys } from '../../shared/api/queryKeys';
 import { projectsApi } from './api.js';
 
 vi.mock('../auth/useCurrentUser.js', () => ({ useCurrentUser: () => ({ userId: 7 }) }));
 vi.mock('../teams/api.js', () => ({ teamsApi: { provisionRepository: vi.fn() } }));
+vi.mock('./assignments.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  assignmentsApi: { list: vi.fn().mockResolvedValue([]) },
+}));
 vi.mock('./api.js', () => ({ projectsApi: { get: vi.fn() } }));
 vi.mock('../../shared/api/academic.js', () => ({
   academicApi: { rubric: () => Promise.resolve(null) },
@@ -28,6 +33,13 @@ function renderProject(currentRole = 'TEACHER', currentTeam = team) {
     teams: [currentTeam],
   };
   client.setQueryData(['project', '122'], data);
+  client.setQueryData(keys.assignmentPage('122', { page: 0, size: 10, q: '' }), {
+    content: [],
+    page: 0,
+    size: 10,
+    totalElements: 0,
+    totalPages: 0,
+  });
   projectsApi.get.mockResolvedValue(data);
   render(
     <QueryClientProvider client={client}>

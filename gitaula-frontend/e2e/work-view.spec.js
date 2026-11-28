@@ -118,6 +118,7 @@ test('cambiar de vista respeta borradores y solicita un solo descarte', async ({
     .getByRole('dialog', { name: 'Tenés cambios sin guardar' })
     .getByRole('button', { name: 'Cancelar', exact: true })
     .click();
+  await expect(page.getByRole('dialog', { name: 'Tenés cambios sin guardar' })).toHaveCount(0);
   await expect(page.getByLabel('Devolución general')).toHaveValue('Borrador docente');
   await expect(page.getByRole('combobox', { name: 'Vista', exact: true })).toContainText('Docente');
   await expect(page.getByRole('dialog', { name: 'Tenés cambios sin guardar' })).toBeHidden();

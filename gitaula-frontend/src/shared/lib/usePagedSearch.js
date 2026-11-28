@@ -1,17 +1,20 @@
 import { useCallback, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 const sizes = [10, 20, 50];
-export function usePagedSearch() {
+export function usePagedSearch(prefix = '') {
+  const key = (name) => (prefix ? `${prefix}.${name}` : name);
   const [params, setParams] = useSearchParams();
-  const rawPage = params.get('page') ?? '0';
+  const rawPage = params.get(key('page')) ?? '0';
   const page =
     /^\d+$/.test(rawPage) && Number.isSafeInteger(Number(rawPage)) && Number(rawPage) <= 2147483647
       ? Number(rawPage)
       : 0;
-  const size = sizes.includes(Number(params.get('size'))) ? Number(params.get('size')) : 10;
-  const q = (params.get('q') ?? '').slice(0, 200).trim();
-  const status = ['ALL', 'UNREAD', 'READ'].includes(params.get('status'))
-    ? params.get('status')
+  const size = sizes.includes(Number(params.get(key('size'))))
+    ? Number(params.get(key('size')))
+    : 10;
+  const q = (params.get(key('q')) ?? '').slice(0, 200).trim();
+  const status = ['ALL', 'UNREAD', 'READ'].includes(params.get(key('status')))
+    ? params.get(key('status'))
     : 'ALL';
   const change = useCallback(
     (values, replace = false) =>
@@ -20,14 +23,14 @@ export function usePagedSearch() {
           const next = new URLSearchParams(previous);
           Object.entries(values).forEach(([key, value]) => {
             if (value === '' || value === 'ALL' || (key === 'page' && value === 0))
-              next.delete(key);
-            else next.set(key, String(value));
+              next.delete(prefix ? `${prefix}.${key}` : key);
+            else next.set(prefix ? `${prefix}.${key}` : key, String(value));
           });
           return next;
         },
         { replace },
       ),
-    [setParams],
+    [setParams, prefix],
   );
   const setPage = useCallback(
     (value, replace = false) => change({ page: value }, replace),

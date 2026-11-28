@@ -683,3 +683,99 @@ pendiente únicamente la validación autenticada con GitHub real descrita arriba
 - Cierre: backend Docker reconstruido y arrancado; comprobación real anónima
   aprobada (1 test). Frontend de desarrollo disponible en `http://localhost:5173`.
   Selector marcado como implementado en `PENDIENTES_FUNCIONALES_GITAULA.md`.
+
+
+#### 2026-11-27 — Evaluación y resultado en una carga conjunta
+
+- Problema confirmado: el detalle permitía aprobar o solicitar cambios con un
+  botón independiente, incluso sin una evaluación con puntajes y devolución.
+  Además, el aviso remoto comparaba JSON completo y podía tratar el propio
+  guardado como un conflicto por el orden del refetch.
+- Se unificaron puntajes, devolución y decisión en un formulario. La acción
+  principal indica si guardará y aprobará o guardará y solicitará cambios. Se
+  puede evaluar directamente una entrega lista para revisión; el alumno sigue
+  teniendo su acción de enviar y puede leer el resultado con la devolución.
+- Backend: el PUT de evaluación recibe `resolution` y valida autorización,
+  estado, rúbrica, puntajes y devolución. Evaluación, estado, actividad y aviso
+  se escriben dentro de la misma transacción con bloqueo de la entrega. PATCH
+  rechaza resolver una entrega sin evaluar. V8 conserva resoluciones nuevas y
+  deja null en evaluaciones antiguas, sin inventar resultados históricos.
+- Decisión de flujo: editar una evaluación ya resuelta conserva su resultado.
+  Para aprobar correcciones se exige que el alumno vuelva a entregar. Las
+  reviews de GitHub se registran como actividad y pueden iniciar una revisión;
+  la aprobación académica requiere la evaluación completa en GitAula.
+- Cambios recibidos durante edición: comparación de contenido editable,
+  sincronización automática si no hay borrador y diálogo explícito para revisar
+  datos vigentes y conservar o reemplazar lo escrito. El propio guardado y los
+  cambios de metadatos no disparan el aviso. Se conservan valores ante errores.
+- Matriz del recorrido actualizado:
+
+  | Pantalla / rol | Endpoint / acción | Carga, error y vacío |
+  | --- | --- | --- |
+  | Entrega / alumno | GET detalle; PATCH SUBMITTED | Carga inicial y error recuperable; sin evaluación explícito; resultado y devolución juntos cuando existen. |
+  | Entrega / docente | GET detalle con allowedResolutions; PUT evaluación con resolution | Selección de resultado, validación de rúbrica, bloqueo durante guardado, error localizado y borrador conservado. |
+  | Entrega / ambos | GET actividad y evaluación dentro del detalle | Rúbrica ausente explícita; evaluaciones históricas sin resultado identificado; decisión y puntajes visibles después del guardado. |
+  | Cambios de fondo / docente | Refetch de GET detalle | No bloquea por metadatos ni guardado propio; cambio real con borrador exige revisar y elegir cómo continuar. |
+
+- Verificaciones aprobadas: 53 tests frontend, 30 tests de navegador y 14 de
+  integración backend (8 de flujo académico y 6 de paginación) con MySQL local,
+  GitHub simulado y tareas programadas desactivadas en esas pruebas. Incluyen
+  aprobación, pedido de cambios, corrección y reentrega, permisos, rechazo de
+  resoluciones sin evaluación y ausencia de efectos ante peticiones inválidas.
+  Lint, typecheck, formato y build aprobados. Capturas de escritorio y móvil
+  revisadas; evidencias en verification/evaluation-*-results.txt.
+- Backend Docker local reconstruido y arrancado; smoke real del proxy y sesión
+  anónima aprobado (1 test). No hubo acciones externas de GitHub ni commits/push.
+- Se actualizaron el contrato y el markdown para compartir con el equipo.
+  No hay bloqueos para este cambio. El control de versiones entre docentes sigue
+  siendo el pendiente F04; la transacción conjunta no lo da por resuelto.
+
+
+#### 2026-11-27 — Navegación explícita y campana de notificaciones
+
+- Diagnóstico: el menú sólo ofrecía Inicio, comisiones y notificaciones. Para
+  encontrar una entrega había que recorrer comisión, TP y equipo; las secciones
+  locales no quedaban en la URL y el regreso perdía la pestaña de origen. Había
+  acciones sin una sección que explicara su propósito y la campana se ocultaba
+  por debajo de 360 px.
+- Menú con cinco destinos y descripciones: Inicio, Mis comisiones, Trabajos
+  prácticos, Entregas y evaluaciones, Notificaciones. Inicio incorpora accesos
+  con su propósito y agrupa las acciones con la sección a la que corresponden.
+- Rutas SPA nuevas `/tps` y `/entregas`: listan los recursos autorizados del
+  dashboard existente, con búsqueda y filtros de estado para entregas. Comparten
+  la consulta por vista Docente/Alumno; no agregan endpoints ni datos de ejemplo.
+- Cada TP tiene Resumen, Equipos, Entregas y Rúbrica. Una comisión separa TPs y
+  Participantes. Cada entrega separa Evaluación y resultado, Actividad y Métricas;
+  repositorio, Pull Request y equipo quedan agrupados como recursos de la entrega.
+- Secciones en la URL, enlaces de vuelta explícitos y breadcrumbs con destino
+  actual identificado, también durante altas. Volver desde una entrega recupera
+  las entregas del TP y volver desde un equipo recupera los equipos del TP.
+- Los paneles permanecen montados. Cambiar de sección conserva el borrador sin
+  pedir descarte; salir de la pantalla o cambiar de vista sigue protegido. Las
+  secciones en móvil se muestran completas, en lugar de esconder opciones con
+  un scroll horizontal. El menú móvil incorpora título y cierre explícito.
+- El detalle de equipo destaca confirmar o abrir la entrega como siguiente paso.
+  Salir del equipo queda separado de esas acciones y señalado como acción de
+  cuidado. Las tarjetas de comisiones tienen un acceso con borde visible.
+- Campana visible desde 320 px, con punto rojo si `totalElements > 0` en la
+  consulta de notificaciones UNREAD de tamaño 1. El total es de toda la cuenta,
+  independiente de vista, página y búsqueda. El punto desaparece al confirmar
+  la lectura de la última notificación y se conserva si falla; consulta de nuevo
+  por invalidación, foco, navegación y polling. Cuenta accesible para lectores
+  de pantalla y marca compacta en la cabecera de 320 px para mantener el rol visible.
+- Se actualizaron contrato y markdown para el equipo. Se mantienen los cambios
+  previos de evaluación conjunta y no se modificó el backend en esta etapa.
+- Verificaciones: 53 tests frontend y 35 recorridos de navegador aprobados.
+  La corrida general aprobó 34; el restante pasó al esperar la salida completa
+  del diálogo antes de consultar el selector (se conserva el borrador y hay una
+  sola confirmación). Incluyen búsqueda por rol, secciones por URL, atrás y
+  recarga, 125 notificaciones con avisos fuera de la primera página, error al
+  leer, nuevo aviso por polling, teclado y anchos de 320/390 px. Las capturas
+  de escritorio y móvil fueron revisadas. Lint, typecheck, formato y build
+  aprobados. Evidencias en verification/navigation-*-results.txt.
+- No se hicieron commits, push ni acciones externas. No hay bloqueos funcionales
+  para la reorganización. Se preservaron los cambios de la etapa anterior.
+
+- Cierre: comprobación real del proxy y acceso protegido aprobada (1 test).
+  El primer intento no llegó a abrir Chrome; la repetición abrió el navegador y
+  verificó el backend local sin autenticación ni efectos externos.

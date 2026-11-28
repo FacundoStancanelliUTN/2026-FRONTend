@@ -41,3 +41,12 @@ export const useSaveRubric = (id, onSuccess) =>
     'Rúbrica guardada.',
     onSuccess,
   );
+
+export function useCommissionProjects(id, { page = 0, size = 10, q = '' } = {}) {
+  const filters = { page, size, q };
+  return useQuery({
+    queryKey: keys.commissionProjects(id, filters),
+    queryFn: ({ signal }) => academicApi.commissionProjects(id, filters, { signal }),
+    enabled: Boolean(id),
+  });
+}

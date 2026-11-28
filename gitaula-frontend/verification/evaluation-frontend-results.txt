@@ -1,0 +1,17 @@
+
+> gitaula-frontend@1.0.0 test
+> vitest run --maxWorkers=2
+
+
+ RUN  v5.1.1 /Users/facu/2026-1c-FRONTend-mn-grupo-12/gitaula-frontend
+
+
+ Test Files  9 passed (9)
+      Tests  53 passed (53)
+   Start at  00:23:46
+   Duration  42.20s (environment 42%, import 34%, tests 17%, setup 5%, transform 2%)
+
+Environment  jsdom was created 9 times · 33.28s total, 42% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

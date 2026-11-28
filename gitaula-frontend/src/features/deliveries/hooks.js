@@ -20,5 +20,5 @@ export const useEvaluateDelivery = (id) =>
   useDomainMutation(
     (body) => deliveriesApi.evaluate(id, body),
     invalidations.delivery,
-    'Evaluación guardada.',
+    'Evaluación y resultado guardados.',
   );

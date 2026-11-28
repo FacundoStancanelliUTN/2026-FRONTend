@@ -1,10 +1,11 @@
 import { WorkViewSelector } from '../../features/work-view/WorkViewSelector.jsx';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Alert,
   AppBar,
   Avatar,
+  Badge,
   Box,
   Button,
   Divider,
@@ -19,10 +20,21 @@ import MenuIcon from '@mui/icons-material/Menu';
 import NotificationsOutlinedIcon from '@mui/icons-material/NotificationsOutlined';
 import { useAuth } from '../../features/auth/AuthProvider';
 import { useDiscardBeforeAction } from '../../shared/ui/UnsavedChanges.jsx';
+import { useUnreadNotifications } from '../../features/notifications/hooks.js';
 import { useAppearance } from '../../theme/AppThemeProvider.jsx';
 export function Header({ onOpenNavigation }) {
   const { user, logout, logoutError, status, error, refresh } = useAuth();
   const appearance = useAppearance();
+  const unread = useUnreadNotifications();
+  const unreadId = useId();
+  const notificationDescription =
+    unread.count === undefined
+      ? unread.isError
+        ? 'No se pudo comprobar si hay notificaciones sin leer.'
+        : 'Consultando notificaciones sin leer.'
+      : unread.count > 0
+        ? `${unread.count} ${unread.count === 1 ? 'notificación' : 'notificaciones'} sin leer.`
+        : 'No hay notificaciones sin leer.';
   const beforeAction = useDiscardBeforeAction();
   const [anchor, setAnchor] = useState(null);
   const navigate = useNavigate();
@@ -37,11 +49,11 @@ export function Header({ onOpenNavigation }) {
       elevation={0}
       sx={{ borderBottom: 1, borderColor: 'divider', zIndex: (theme) => theme.zIndex.drawer + 1 }}
     >
-      <Toolbar>
+      <Toolbar sx={{ px: { xs: 1, sm: 3 }, gap: { xs: 0, sm: 0.5 } }}>
         <IconButton
           aria-label="Abrir navegación"
           onClick={onOpenNavigation}
-          sx={{ display: { md: 'none' }, mr: 1 }}
+          sx={{ display: { md: 'none' }, mr: { xs: 0, sm: 1 } }}
         >
           <MenuIcon />
         </IconButton>
@@ -49,24 +61,60 @@ export function Header({ onOpenNavigation }) {
           component={Link}
           to="/"
           variant="h2"
+          aria-label="GitAula"
           sx={{
             fontSize: { xs: '1.1rem', sm: '1.25rem' },
             textDecoration: 'none',
             color: 'primary.main',
           }}
         >
-          GitAula
+          <Box component="span" sx={{ '@media (max-width:359.95px)': { display: 'none' } }}>
+            GitAula
+          </Box>
+          <Box
+            component="span"
+            aria-hidden="true"
+            sx={{ display: 'none', '@media (max-width:359.95px)': { display: 'inline' } }}
+          >
+            GA
+          </Box>
         </Typography>
         <Box sx={{ flex: 1 }} />
         <WorkViewSelector />
-        <Tooltip title="Notificaciones">
+        <Tooltip title={notificationDescription}>
           <IconButton
             component={Link}
             to="/notificaciones"
             aria-label="Notificaciones"
-            sx={{ '@media (max-width:359.95px)': { display: 'none' } }}
+            aria-describedby={unreadId}
           >
-            <NotificationsOutlinedIcon />
+            {unread.count > 0 ? (
+              <Badge
+                color="error"
+                variant="dot"
+                slotProps={{ badge: { 'data-testid': 'unread-notification-dot' } }}
+              >
+                <NotificationsOutlinedIcon />
+              </Badge>
+            ) : (
+              <NotificationsOutlinedIcon />
+            )}
+            <Box
+              component="span"
+              id={unreadId}
+              role="status"
+              sx={{
+                position: 'absolute',
+                width: 1,
+                height: 1,
+                p: 0,
+                overflow: 'hidden',
+                clip: 'rect(0 0 0 0)',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {notificationDescription}
+            </Box>
           </IconButton>
         </Tooltip>
         <Tooltip title={`Cuenta de ${user?.githubLogin}`}>

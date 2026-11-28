@@ -25,6 +25,14 @@ export const commissionsApi = {
       z.array(participantSchema),
       await businessHttp(`/commissions/${parseId(id)}/participants`, options),
     ),
+  searchParticipants: async (id, { page = 0, size = 10, q = '' } = {}, options) =>
+    parseContract(
+      pageSchema(participantSchema),
+      await businessHttp(
+        `/commissions/${parseId(id)}/participants/search?${new URLSearchParams({ page: String(page), size: String(size), q })}`,
+        options,
+      ),
+    ),
   enroll: (id, enrollment) =>
     businessHttp(`/commissions/${parseId(id)}/enrollments`, { method: 'POST', body: enrollment }),
   updateParticipant: (id, userId, participant) =>

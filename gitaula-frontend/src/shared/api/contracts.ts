@@ -114,9 +114,10 @@ export const rubricSchema = z.object({
   name: z.string().min(1),
   criteria: z.array(z.object({ name: z.string().min(1), maxScore: z.number().positive() })).min(1),
 });
-const evaluationSchema = z
+export const evaluationSchema = z
   .object({
     feedback: z.string(),
+    resolution: z.enum(['APPROVED', 'CHANGES_REQUESTED']).nullable(),
     total: z.number().nonnegative(),
     createdAt: z.string(),
     rubric: rubricSchema,
@@ -130,6 +131,11 @@ export const deliverySchema = z
     projectId: idSchema,
     commissionId: idSchema,
     projectTitle: z.string().min(1),
+    assignmentId: idSchema.optional(),
+    assignmentTitle: z.string().optional(),
+    description: z.string().optional(),
+    submissionUrl: z.string().nullable().optional(),
+    submissionNote: z.string().nullable().optional(),
     status: statusSchema,
     currentRole: roleSchema,
     dueDate: z.iso.date().nullable(),
@@ -140,7 +146,8 @@ export const deliverySchema = z
     repoError: z.string().nullable(),
     evaluation: evaluationSchema.nullable(),
     rubric: rubricSchema.nullable(),
-    allowedActions: z.array(z.enum(['SUBMITTED', 'REVIEWING', 'CHANGES_REQUESTED', 'APPROVED'])),
+    allowedActions: z.array(z.enum(['SUBMITTED', 'REVIEWING'])),
+    allowedResolutions: z.array(z.enum(['APPROVED', 'CHANGES_REQUESTED'])),
     activity: z.array(
       z.object({
         id: idSchema,

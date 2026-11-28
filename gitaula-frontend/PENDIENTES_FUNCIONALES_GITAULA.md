@@ -1,6 +1,6 @@
 # GitAula: estado y pendientes funcionales
 
-**Fecha de revisión:** 25/11/2026.  
+**Fecha de revisión:** 27/11/2026.
 **Objetivo:** compartir con el equipo qué está implementado y qué trabajo funcional queda por resolver.
 
 Este informe se basa en el código actual del frontend y del backend, sus contratos y los resultados de pruebas registrados. Las prioridades son una propuesta para repartir trabajo; las mejoras opcionales no se consideran requisitos aprobados.
@@ -15,13 +15,49 @@ Este informe se basa en el código actual del frontend y del backend, sus contra
 | Trabajos prácticos | Crear y editar descripción/configuración, fechas, modalidad individual/grupal, formación de equipos, template, organización y política de entregas tardías. |
 | Equipos | Creación docente o autoorganizada, unión/salida según condiciones, confirmación y reasignación de integrantes. |
 | Repositorios | Intento de creación al confirmar equipos, visualización del estado y errores, reintento y sincronización de integrantes en los flujos de equipos. |
-| Entregas | Marcar lista para revisión, tomar revisión, solicitar cambios y aprobar, según el rol y las acciones autorizadas por el backend. |
-| Evaluación | Configurar rúbricas, cargar puntajes y devolución, y consultar la evaluación con la rúbrica utilizada. La evaluación formal se muestra separada del estado de revisión. |
+| Entregas | El alumno marca la entrega lista para revisión. El docente aprueba o solicita cambios junto con la evaluación completa, según las acciones autorizadas por el backend. |
+| Evaluación | Configurar rúbricas y guardar puntajes, devolución y resultado en una sola operación. Consulta conjunta del resultado y la rúbrica utilizada. Revisión de cambios remotos conservando el borrador. |
 | Actividad y seguimiento | Dashboard, actividad de entregas y métricas básicas de revisión. Procesamiento de webhooks de GitHub implementado. |
-| Notificaciones | Búsqueda en el historial propio, filtros Todas/Nuevas/Leídas, paginación real y marcado individual como leída. Conteo total de nuevas en Inicio. |
-| Interfaz | Material UI, claro/oscuro, selector Docente/Alumno, navegación móvil, diálogos, errores recuperables y conservación de borradores durante actualizaciones de fondo. |
+| Notificaciones | Búsqueda en el historial propio, filtros Todas/Nuevas/Leídas, paginación real y marcado individual como leída. Campana con punto rojo mientras queden avisos sin leer, independiente de la página y del filtro. |
+| Interfaz | Material UI, claro/oscuro, selector Docente/Alumno y menú con accesos directos a comisiones, TPs, entregas/evaluaciones y notificaciones. Secciones enlazables, regreso al contexto correcto y conservación de borradores. |
 
 **La búsqueda y la paginación de notificaciones y comisiones ya están hechas en FE y BE.** No queda pendiente reemplazar el antiguo corte de 100 notificaciones.
+
+### Navegación y campana — reorganizadas
+
+El menú principal permite ir directamente a trabajos prácticos y a entregas y
+evaluaciones, además de Inicio, comisiones y notificaciones. Inicio tiene accesos
+con una descripción de lo que se encuentra en cada lugar. Los listados directos
+usan el dashboard existente y respetan la vista Docente/Alumno y sus permisos.
+
+Cada TP separa Resumen, Equipos, Entregas y Rúbrica. Las comisiones separan TPs y
+Participantes; las entregas separan Evaluación y resultado, Actividad y Métricas.
+Las secciones quedan en la URL para compartirlas, recargar y usar atrás/adelante.
+Los enlaces de vuelta recuperan la sección de equipos o entregas correspondiente.
+En móvil las secciones se ven completas, sin depender de un desplazamiento lateral.
+
+La campana está visible también a 320 px y muestra un punto rojo si existe al
+menos una notificación sin leer en toda la cuenta. Leer la última elimina el punto
+tras confirmar el servidor; un error conserva el aviso. Se actualiza al navegar,
+recuperar el foco y por consulta periódica mientras la aplicación está activa.
+
+### Evaluación y resultado — carga unificada
+
+El docente completa los puntajes, la devolución y el resultado (aprobar o solicitar
+cambios) en un solo formulario. Una sola operación del backend guarda la evaluación
+y actualiza el estado; ya no se puede aprobar desde el botón de estado sin evaluar.
+Se puede evaluar directamente una entrega lista para revisión.
+
+Al solicitar cambios, el alumno ve los puntajes y la devolución junto con el
+resultado, corrige y vuelve a entregar. Editar una evaluación ya resuelta conserva
+su resultado: aprobar las correcciones requiere una nueva entrega. Las reviews de
+GitHub quedan como actividad técnica y pueden iniciar la revisión; la resolución
+académica se registra con la evaluación completa.
+
+El aviso de cambios remotos permite revisar lo guardado y elegir entre conservar
+el borrador o reemplazarlo expresamente. No aparece por cambios de metadatos ni
+por el propio guardado. Las evaluaciones anteriores conservan sus datos y se
+identifican sin resultado registrado; no se infieren decisiones históricas.
 
 ### Selector de vista Docente / Alumno — implementado
 

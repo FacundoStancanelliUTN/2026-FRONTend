@@ -14,7 +14,12 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { useParticipants, useEnrollParticipant, useUpdateParticipant } from './hooks.js';
+import { useParticipantPage, useEnrollParticipant, useUpdateParticipant } from './hooks.js';
+import { useCurrentUser } from '../auth/useCurrentUser.js';
+import { usePagedSearch, useValidPage } from '../../shared/lib/usePagedSearch.js';
+import { PagePagination } from '../../shared/ui/PagePagination.jsx';
+import { SearchForm } from '../../shared/ui/SearchForm.jsx';
+import { QueryWarning } from '../../shared/ui/QueryWarning.jsx';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog.jsx';
 import { FormDialog } from '../../shared/ui/FormDialog.jsx';
 import { EmptyState } from '../../shared/ui/EmptyState.jsx';
@@ -24,7 +29,10 @@ import { StatusBadge } from '../../shared/ui/StatusBadge.jsx';
 import { MutationError } from '../../shared/ui/MutationError.jsx';
 import { useUnsavedChanges } from '../../shared/ui/UnsavedChanges.jsx';
 export function ParticipantsPanel({ commissionId, isTeacher }) {
-  const participants = useParticipants(commissionId);
+  const user = useCurrentUser();
+  const search = usePagedSearch('participantes');
+  const participants = useParticipantPage(commissionId, search);
+  useValidPage(participants.data, search.page, search.setPage);
   const [open, setOpen] = useState(false);
   const [githubLogin, setGithubLogin] = useState('');
   const [role, setRole] = useState('STUDENT');
@@ -36,7 +44,10 @@ export function ParticipantsPanel({ commissionId, isTeacher }) {
   const update = useUpdateParticipant(commissionId, () => setPending(null));
   useUnsavedChanges(open && Boolean(githubLogin));
   if (participants.isPending) return <LoadingState />;
-  if (participants.isError)
+  if (
+    participants.isError &&
+    (!participants.data || [403, 404].includes(participants.error?.status))
+  )
     return <ErrorState error={participants.error} retry={participants.refetch} />;
   return (
     <Stack spacing={2}>
@@ -54,10 +65,12 @@ export function ParticipantsPanel({ commissionId, isTeacher }) {
           </Button>
         )}
       </Stack>
+      <SearchForm query={search.q} label="Buscar participante" onSearch={search.search} />
+      <QueryWarning query={participants} />
       <Typography variant="caption" color="text.secondary" sx={{ display: { sm: 'none' } }}>
         Deslizá la tabla para ver estado y acciones.
       </Typography>
-      {participants.data.length ? (
+      {participants.data.content.length ? (
         <TableContainer
           role="region"
           aria-label="Tabla de participantes desplazable"
@@ -75,7 +88,7 @@ export function ParticipantsPanel({ commissionId, isTeacher }) {
               </TableRow>
             </TableHead>
             <TableBody>
-              {participants.data.map((participant) => (
+              {participants.data.content.map((participant) => (
                 <TableRow key={participant.userId}>
                   <TableCell>
                     <Typography>@{participant.githubLogin}</Typography>
@@ -93,7 +106,14 @@ export function ParticipantsPanel({ commissionId, isTeacher }) {
                     <TableCell>
                       <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
                         <Button
+                          title={
+                            participant.userId === user?.userId && participant.role === 'TEACHER'
+                              ? 'No podés cambiar tu propio rol docente a alumno'
+                              : undefined
+                          }
                           disabled={
+                            (participant.userId === user?.userId &&
+                              participant.role === 'TEACHER') ||
                             update.isPending ||
                             (update.isUncertain && update.variables?.userId === participant.userId)
                           }
@@ -137,6 +157,14 @@ export function ParticipantsPanel({ commissionId, isTeacher }) {
           Los participantes de la comisión aparecerán acá.
         </EmptyState>
       )}
+      <PagePagination
+        result={participants.data}
+        page={search.page}
+        size={search.size}
+        onPageChange={search.setPage}
+        onSizeChange={search.setSize}
+        busy={participants.isFetching}
+      />
       <FormDialog
         open={open && isTeacher}
         title="Agregar participante"

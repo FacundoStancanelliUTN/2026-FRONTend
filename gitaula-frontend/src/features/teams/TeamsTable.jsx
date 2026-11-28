@@ -79,10 +79,10 @@ function TeamRow({ team, isTeacher, canJoin }) {
           {team.deliveryId && (
             <Button
               component={Link}
-              to={`/entregas/${team.deliveryId}`}
+              to={`/equipos/${team.teamId}/entregas`}
               sx={{ alignSelf: 'flex-start' }}
             >
-              Ver entrega
+              Ver entregas
             </Button>
           )}
         </Stack>
@@ -90,7 +90,6 @@ function TeamRow({ team, isTeacher, canJoin }) {
       <TableCell>
         <Stack spacing={1}>
           <StatusBadge value={team.teamStatus} />
-          {team.deliveryId && <StatusBadge value={team.deliveryStatus} />}
         </Stack>
       </TableCell>
       <TableCell>

@@ -46,7 +46,7 @@ export function RubricPanel({ projectId, isTeacher }) {
           ))}
         </Paper>
       ) : (
-        <Typography color="text.secondary">El docente todavía no configuró criterios.</Typography>
+        <Typography color="text.secondary">El docente todavía no configuró rúbricas.</Typography>
       )}
       <FormDialog
         open={editing && isTeacher}
@@ -135,16 +135,22 @@ function RubricForm({ value, save, onDirty }) {
       {criteria.map((criterion, index) => (
         <Stack spacing={2} key={index}>
           <TextField
-            label={`Criterio ${index + 1}`}
+            label={`Rúbrica ${index + 1}`}
             required
             value={criterion.name}
             onChange={(e) => change(index, 'name', e.target.value)}
           />
           <TextField
-            label={`Puntaje máximo ${index + 1}`}
+            label="Puntaje máximo"
             type="number"
             required
-            slotProps={{ htmlInput: { min: 0.01, step: 0.01 } }}
+            slotProps={{
+              htmlInput: {
+                min: 0.01,
+                step: 0.01,
+                'aria-label': `Puntaje máximo de la rúbrica ${index + 1}`,
+              },
+            }}
             value={criterion.maxScore}
             onChange={(e) => change(index, 'maxScore', e.target.value)}
           />
@@ -156,7 +162,7 @@ function RubricForm({ value, save, onDirty }) {
                 setCriteria(criteria.filter((_, i) => i !== index));
               }}
             >
-              Quitar criterio {index + 1}
+              Quitar rúbrica {index + 1}
             </Button>
           )}
         </Stack>
@@ -168,10 +174,10 @@ function RubricForm({ value, save, onDirty }) {
           setCriteria([...criteria, { name: '', maxScore: '' }]);
         }}
       >
-        Agregar criterio
+        Agregar rúbrica
       </Button>
       <Typography variant="body2" color="text.secondary">
-        Las evaluaciones guardadas conservan los criterios usados al calificarlas.
+        Las evaluaciones guardadas conservan la rúbrica usada al calificarlas.
       </Typography>
       {validation && <Alert severity="error">{validation}</Alert>}
       <MutationError mutation={save} />

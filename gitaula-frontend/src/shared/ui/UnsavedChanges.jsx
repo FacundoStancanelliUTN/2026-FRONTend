@@ -18,6 +18,15 @@ export function useUnsavedChanges(dirty) {
 }
 export const useMarkChangesSaved = () => useContext(DirtyContext).clear;
 export const useDiscardBeforeAction = () => useContext(DirtyContext).beforeAction;
+// Section panels stay mounted; moving between them preserves all form drafts.
+function changesPage(current, next) {
+  if (current.pathname !== next.pathname) return true;
+  const before = new URLSearchParams(current.search);
+  const after = new URLSearchParams(next.search);
+  before.delete('seccion');
+  after.delete('seccion');
+  return before.toString() !== after.toString();
+}
 export function UnsavedChangesProvider({ children }) {
   const entries = useRef(new Set());
   const [pendingAction, setPendingAction] = useState(null);
@@ -35,8 +44,7 @@ export function UnsavedChangesProvider({ children }) {
       Boolean(auth?.user) &&
       auth?.status !== 'closing' &&
       entries.current.size > 0 &&
-      `${currentLocation.pathname}${currentLocation.search}` !==
-        `${nextLocation.pathname}${nextLocation.search}`,
+      changesPage(currentLocation, nextLocation),
     [auth?.status, auth?.user],
   );
   const blocker = useBlocker(shouldBlock);

@@ -28,7 +28,7 @@ export function WorkViewSelector() {
       label="Vista"
       value={view.role}
       onChange={(event) => change(event.target.value)}
-      sx={{ width: { xs: 112, sm: 145 }, flexShrink: 0, mx: 1 }}
+      sx={{ width: { xs: 112, sm: 145 }, flexShrink: 0, mx: { xs: 0.25, sm: 1 } }}
     >
       <MenuItem value="TEACHER">Docente</MenuItem>
       <MenuItem value="STUDENT">Alumno</MenuItem>

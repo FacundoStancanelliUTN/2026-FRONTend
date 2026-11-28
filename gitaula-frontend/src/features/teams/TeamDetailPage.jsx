@@ -22,7 +22,7 @@ export function TeamDetailPage() {
   const navigate = useNavigate();
   const [action, setAction] = useState(null);
   const team = useTeam(teamId);
-  const leave = useLeaveTeam(teamId, () => navigate(`/tps/${team.data.projectId}`));
+  const leave = useLeaveTeam(teamId, () => navigate(`/tps/${team.data.projectId}?seccion=equipos`));
   const confirm = useConfirmTeam(() => setAction(null));
   const move = useReassignMember(teamId, () => setAction(null));
   const provision = useProvisionRepository();
@@ -48,12 +48,44 @@ export function TeamDetailPage() {
       >
         Límite de equipos: {calendarDate(data.deadline)} (UTC)
       </PageHeader>
-      <Button component={Link} to={`/tps/${data.projectId}`} sx={{ alignSelf: 'flex-start' }}>
-        Volver al TP
-      </Button>
+      {(data.canConfirm || data.deliveryId) && (
+        <Paper variant="outlined" sx={{ p: 2.5 }}>
+          <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
+            <Typography variant="h2">
+              {data.canConfirm
+                ? 'Próximo paso: confirmar el equipo'
+                : 'Entregas y evaluaciones del equipo'}
+            </Typography>
+            <Typography color="text.secondary">
+              {data.canConfirm
+                ? 'La confirmación crea la entrega e inicia la creación del repositorio para trabajar.'
+                : 'Desde la entrega podés consultar el estado, los puntajes, la devolución y la actividad.'}
+            </Typography>
+            {data.canConfirm && (
+              <Button
+                variant="contained"
+                onClick={() => {
+                  confirm.reset();
+                  setAction({ type: 'confirm' });
+                }}
+              >
+                Confirmar equipo
+              </Button>
+            )}
+            {data.deliveryId && (
+              <Button variant="contained" component={Link} to={`/equipos/${data.teamId}/entregas`}>
+                Ver entregas
+              </Button>
+            )}
+          </Stack>
+        </Paper>
+      )}
       <Typography variant="h2">Integrantes</Typography>
       <Paper variant="outlined" sx={{ p: 2 }}>
         <Stack spacing={2}>
+          {!data.members.length && (
+            <Typography color="text.secondary">El equipo todavía no tiene integrantes.</Typography>
+          )}
           {data.members.map((member) => (
             <Stack
               direction={{ xs: 'column', sm: 'row' }}
@@ -118,28 +150,14 @@ export function TeamDetailPage() {
       <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
         {data.canLeave && (
           <Button
+            variant="outlined"
+            color="error"
             onClick={() => {
               leave.reset();
               setAction({ type: 'leave' });
             }}
           >
             Salir del equipo
-          </Button>
-        )}
-        {data.canConfirm && (
-          <Button
-            variant="contained"
-            onClick={() => {
-              confirm.reset();
-              setAction({ type: 'confirm' });
-            }}
-          >
-            Confirmar equipo
-          </Button>
-        )}
-        {data.deliveryId && (
-          <Button component={Link} to={`/entregas/${data.deliveryId}`}>
-            Ver entrega
           </Button>
         )}
       </Stack>

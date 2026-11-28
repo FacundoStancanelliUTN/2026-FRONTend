@@ -1,21 +1,27 @@
 import { QueryWarning } from '../../shared/ui/QueryWarning.jsx';
-import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, List, ListItem, ListItemText, Paper, Stack, Tab, Tabs } from '@mui/material';
+import { Button, List, ListItem, ListItemText, Paper, Stack } from '@mui/material';
 import { useCommission } from './hooks.js';
-import { useProjects } from '../projects/hooks.js';
+import { useCommissionProjects } from '../projects/hooks.js';
 import { ParticipantsPanel } from './ParticipantsPanel.jsx';
 import { EmptyState } from '../../shared/ui/EmptyState.jsx';
 import { ErrorState } from '../../shared/ui/ErrorState.jsx';
 import { LoadingState } from '../../shared/ui/LoadingState.jsx';
+import { PagePagination } from '../../shared/ui/PagePagination.jsx';
+import { SearchForm } from '../../shared/ui/SearchForm.jsx';
+import { usePagedSearch, useValidPage } from '../../shared/lib/usePagedSearch.js';
 import { PageHeader } from '../../shared/ui/PageHeader.jsx';
 import { StatusBadge } from '../../shared/ui/StatusBadge.jsx';
+import { SectionTabs } from '../../shared/ui/SectionTabs.jsx';
+import { useSectionNavigation } from '../../shared/lib/useSectionNavigation.js';
 import { label } from '../../shared/lib/domain';
 export function CommissionDetailPage() {
   const { commissionId } = useParams();
   const commission = useCommission(commissionId);
-  const projects = useProjects(commissionId);
-  const [tab, setTab] = useState(0);
+  const search = usePagedSearch('tps');
+  const projects = useCommissionProjects(commissionId, search);
+  useValidPage(projects.data, search.page, search.setPage);
+  const [tab, setTab] = useSectionNavigation(['trabajos', 'participantes']);
   if (commission.isPending) return <LoadingState />;
   if (commission.isError && (!commission.data || [403, 404].includes(commission.error.status)))
     return <ErrorState error={commission.error} retry={commission.refetch} />;
@@ -41,52 +47,80 @@ export function CommissionDetailPage() {
       >
         {label(data.term)} {data.year} · <StatusBadge value={data.role} />
       </PageHeader>
-      <Tabs
+      <SectionTabs
+        label="Secciones de la comisión"
+        id="commission"
         value={tab}
-        onChange={(_, value) => setTab(value)}
-        aria-label="Secciones de la comisión"
-      >
-        <Tab label="Trabajos prácticos" id="commission-tab-0" aria-controls="commission-panel-0" />
-        <Tab label="Participantes" id="commission-tab-1" aria-controls="commission-panel-1" />
-      </Tabs>
+        onChange={setTab}
+        sections={[
+          {
+            key: 'trabajos',
+            title: 'Trabajos prácticos',
+            description: 'Equipos, entregas y evaluación de cada TP',
+          },
+          {
+            key: 'participantes',
+            title: 'Participantes',
+            description: 'Docentes, alumnos y roles de esta comisión',
+          },
+        ]}
+      />
       <section
         role="tabpanel"
-        hidden={tab !== 0}
-        id="commission-panel-0"
-        aria-labelledby="commission-tab-0"
+        hidden={tab !== 'trabajos'}
+        id="commission-panel-trabajos"
+        aria-labelledby="commission-tab-trabajos"
       >
-        {projects.isPending ? (
-          <LoadingState />
-        ) : projects.isError ? (
-          <ErrorState error={projects.error} retry={projects.refetch} />
-        ) : projects.data.length ? (
-          <Paper variant="outlined">
-            <List>
-              {projects.data.map((project) => (
-                <ListItem key={project.projectId} divider>
-                  <ListItemText
-                    primary={
-                      <Button component={Link} to={`/tps/${project.projectId}`}>
-                        {project.projectName}
-                      </Button>
-                    }
-                    secondary={label(project.teamFormationMode)}
-                  />
-                </ListItem>
-              ))}
-            </List>
-          </Paper>
-        ) : (
-          <EmptyState title="Todavía no hay trabajos prácticos">
-            Los TPs de la comisión aparecerán acá.
-          </EmptyState>
-        )}
+        <Stack spacing={2}>
+          <SearchForm query={search.q} label="Buscar TP de la comisión" onSearch={search.search} />
+          <QueryWarning query={projects} />
+          {projects.isPending ? (
+            <LoadingState />
+          ) : projects.isError ? (
+            <ErrorState error={projects.error} retry={projects.refetch} />
+          ) : projects.data.content.length ? (
+            <Paper variant="outlined">
+              <List>
+                {projects.data.content.map((project) => (
+                  <ListItem key={project.projectId} divider>
+                    <ListItemText
+                      primary={
+                        <Button
+                          variant="outlined"
+                          component={Link}
+                          to={`/tps/${project.projectId}`}
+                        >
+                          {project.projectName}
+                        </Button>
+                      }
+                      secondary={label(project.teamFormationMode)}
+                    />
+                  </ListItem>
+                ))}
+              </List>
+            </Paper>
+          ) : (
+            <EmptyState title="Todavía no hay trabajos prácticos">
+              Los TPs de la comisión aparecerán acá.
+            </EmptyState>
+          )}
+          {projects.data && (
+            <PagePagination
+              result={projects.data}
+              page={search.page}
+              size={search.size}
+              onPageChange={search.setPage}
+              onSizeChange={search.setSize}
+              busy={projects.isFetching}
+            />
+          )}
+        </Stack>
       </section>
       <section
         role="tabpanel"
-        hidden={tab !== 1}
-        id="commission-panel-1"
-        aria-labelledby="commission-tab-1"
+        hidden={tab !== 'participantes'}
+        id="commission-panel-participantes"
+        aria-labelledby="commission-tab-participantes"
       >
         <ParticipantsPanel commissionId={commissionId} isTeacher={isTeacher} />
       </section>

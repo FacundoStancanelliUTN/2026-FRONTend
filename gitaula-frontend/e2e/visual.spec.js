@@ -71,7 +71,7 @@ for (const [size, width, height, colorScheme] of [
           animations: 'disabled',
         });
         await page.keyboard.press('Escape');
-        await page.getByRole('tab', { name: 'Rúbrica', exact: true }).click();
+        await page.getByRole('tab', { name: 'Rúbricas', exact: true }).click();
         await page.getByRole('button', { name: 'Configurar rúbrica' }).click();
         await expect(page.getByLabel('Nombre de la rúbrica')).toBeVisible();
         await page.screenshot({

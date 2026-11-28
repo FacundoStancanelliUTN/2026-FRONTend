@@ -1,8 +1,10 @@
 import { TablePagination } from '@mui/material';
-export function PagePagination({ result, page, size, onPageChange, onSizeChange, busy }) {
+export function PagePagination({ result, page, size, onPageChange, onSizeChange, busy, label }) {
   return (
     <TablePagination
       component="div"
+      role={label ? 'navigation' : undefined}
+      aria-label={label}
       count={result.totalElements}
       page={Math.min(page, Math.max(0, result.totalPages - 1))}
       rowsPerPage={size}

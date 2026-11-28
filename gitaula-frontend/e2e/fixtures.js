@@ -57,7 +57,8 @@ export const delivery = {
   currentRole: 'TEACHER',
   allowLate: false,
   status: 'REVIEWING',
-  allowedActions: ['CHANGES_REQUESTED', 'APPROVED'],
+  allowedActions: [],
+  allowedResolutions: ['APPROVED', 'CHANGES_REQUESTED'],
   dueDate: project.dueDate,
   lastActivityAt: '2026-11-25T15:00:00Z',
   repositoryUrl: 'https://github.com/test-org/repo',
@@ -78,6 +79,20 @@ export async function installApi(context, options = {}) {
     delivery: structuredClone(delivery),
     participants: structuredClone(participants),
     rubric: structuredClone(rubric),
+    assignments: [
+      {
+        id: 1,
+        projectId: 3,
+        title: 'Entrega inicial',
+        description: project.description,
+        dueDate: project.dueDate,
+        allowLate: false,
+        published: true,
+        rubric: structuredClone(rubric),
+        deliveries: [],
+      },
+    ],
+    extraDeliveries: [],
     notifications: [
       {
         id: 1,
@@ -100,12 +115,15 @@ export async function installApi(context, options = {}) {
   if (state.role === 'STUDENT') {
     state.delivery.status = 'IN_PROGRESS';
     state.delivery.allowedActions = ['SUBMITTED'];
+    state.delivery.allowedResolutions = [];
   }
   await context.route('**/*', async (route) => {
     const req = route.request();
     const url = new URL(req.url());
     if (url.origin !== 'http://127.0.0.1:5173') return route.abort('blockedbyclient');
-    if (!/^\/(api|commissions|projects|teams|deliveries|users)(\/|$)/.test(url.pathname))
+    if (
+      !/^\/(api|commissions|projects|teams|deliveries|assignments|users)(\/|$)/.test(url.pathname)
+    )
       return route.continue();
     const path = url.pathname;
     const method = req.method();
@@ -142,6 +160,7 @@ export async function installApi(context, options = {}) {
       return reply(null, 204);
     }
     if (!state.authenticated) return reply({ message: 'Sesión vencida' }, 401);
+    if (method !== 'GET' && state.mutationGate) await state.mutationGate;
     if (method !== 'GET' && state.delayMutation)
       await new Promise((r) => setTimeout(r, state.delayMutation));
     if (path === '/commissions' && method === 'GET') {
@@ -168,6 +187,69 @@ export async function installApi(context, options = {}) {
       return reply({ id: 1 }, 201);
     }
     if (path === '/commissions/1') return reply(state.commission);
+    if (path === '/api/projects' || path === '/api/deliveries') {
+      const role = url.searchParams.get('role');
+      const q = (url.searchParams.get('q') ?? '').toLowerCase();
+      const status = url.searchParams.get('status') ?? 'ALL';
+      const all =
+        path === '/api/projects'
+          ? (state.dashboardProjects ?? [
+              {
+                ...state.project,
+                commissionName: state.commission.commissionName,
+                role: state.role,
+              },
+            ])
+          : (state.dashboardDeliveries ?? [
+              { ...state.delivery, teamName: forming.teamName, role: state.role },
+            ]);
+      const normalized = (value) =>
+        ({
+          EN_REVISION: 'REVIEWING',
+          ENTREGADA: 'SUBMITTED',
+          APROBADA: 'APPROVED',
+          CAMBIOS_SOLICITADOS: 'CHANGES_REQUESTED',
+        })[value] ?? value;
+      const items = all.filter(
+        (item) =>
+          (!role || item.role === role) &&
+          `${item.projectName ?? item.projectTitle} ${item.commissionName ?? ''} ${item.assignmentTitle ?? ''} ${item.teamName ?? ''}`
+            .toLowerCase()
+            .includes(q) &&
+          (path === '/api/projects' ||
+            status === 'ALL' ||
+            (status === 'REVIEW'
+              ? ['SUBMITTED', 'REVIEWING'].includes(normalized(item.status))
+              : normalized(item.status) === status)),
+      );
+      return reply(pageOf(items, url));
+    }
+    if (path === '/commissions/1/projects/search') {
+      const q = (url.searchParams.get('q') ?? '').toLowerCase();
+      return reply(
+        pageOf(
+          (state.commissionProjects ?? [state.project])
+            .map((p) => ({
+              ...p,
+              commissionName: state.commission.commissionName,
+              role: state.role,
+            }))
+            .filter((p) => `${p.projectName} ${p.commissionName}`.toLowerCase().includes(q)),
+          url,
+        ),
+      );
+    }
+    if (path === '/commissions/1/participants/search') {
+      const q = (url.searchParams.get('q') ?? '').toLowerCase();
+      return reply(
+        pageOf(
+          state.participants
+            .filter((p) => `${p.githubLogin} ${p.name ?? ''}`.toLowerCase().includes(q))
+            .sort((a, b) => a.githubLogin.localeCompare(b.githubLogin)),
+          url,
+        ),
+      );
+    }
     if (path === '/commissions/1/projects' && method === 'GET') return reply([state.project]);
     if (path === '/commissions/1/projects' && method === 'POST') {
       state.project = { ...state.project, ...body };
@@ -189,7 +271,7 @@ export async function installApi(context, options = {}) {
     }
     if (/^\/commissions\/1\/participants\/\d+$/.test(path)) {
       if (body.role === 'STUDENT' && Number(path.split('/').at(-1)) === 7)
-        return reply({ message: 'No se puede cambiar el rol del último docente activo.' }, 409);
+        return reply({ message: 'No podés cambiar tu propio rol docente a alumno' }, 403);
       Object.assign(
         state.participants.find((p) => p.userId === Number(path.split('/').at(-1))),
         body,
@@ -205,6 +287,150 @@ export async function installApi(context, options = {}) {
       return state.forbiddenProject
         ? reply({ message: 'No tenés acceso a este TP.' }, 403)
         : reply(state.project);
+    const presentationsFor = (assignment) =>
+      assignment.id === 1
+        ? state.project.teams
+            .filter(
+              (t) => t.deliveryId && (state.role === 'TEACHER' || t.memberUserIds.includes(8)),
+            )
+            .map((t) => ({
+              id: t.deliveryId,
+              teamId: t.teamId,
+              teamName: t.teamName,
+              status: state.delivery.status,
+            }))
+        : state.extraDeliveries.filter(
+            (d) =>
+              d.assignmentId === assignment.id &&
+              (state.role === 'TEACHER' ||
+                state.project.teams.find((t) => t.teamId === d.teamId)?.memberUserIds.includes(8)),
+          );
+    if (
+      (path === '/projects/3/assignments' ||
+        path === '/projects/3/assignments/search' ||
+        /^\/teams\/\d+\/assignments\/search$/.test(path)) &&
+      method === 'GET'
+    ) {
+      if (state.forbiddenProject) return reply({ message: 'No tenés acceso a este TP.' }, 403);
+      const teamId = path.startsWith('/teams/') ? Number(path.split('/')[2]) : null;
+      if (teamId) {
+        const team = state.project.teams.find((t) => t.teamId === teamId);
+        if (!team) return reply({ message: 'Equipo no encontrado' }, 404);
+        if (state.role === 'STUDENT' && !team.memberUserIds.includes(8))
+          return reply({ message: 'Sólo podés acceder a las entregas de tu equipo' }, 403);
+      }
+      const q = (url.searchParams.get('q') ?? '').toLowerCase();
+      const items = state.assignments
+        .filter(
+          (a) =>
+            ((state.role === 'TEACHER' && !teamId) || a.published) &&
+            `${a.title} ${a.description}`.toLowerCase().includes(q),
+        )
+        .map((a) => ({
+          ...a,
+          deliveries:
+            path.endsWith('/search') && !teamId
+              ? []
+              : presentationsFor(a).filter((d) => !teamId || d.teamId === teamId),
+        }));
+      return reply(
+        path.endsWith('/search')
+          ? pageOf(
+              items.sort((a, b) => b.id - a.id),
+              url,
+            )
+          : items,
+      );
+    }
+    if (/^\/assignments\/\d+\/deliveries\/search$/.test(path)) {
+      const assignment = state.assignments.find((a) => a.id === Number(path.split('/')[2]));
+      if (!assignment || (state.role === 'STUDENT' && !assignment.published))
+        return reply({ message: 'Entrega no publicada' }, 404);
+      const q = (url.searchParams.get('q') ?? '').toLowerCase();
+      return reply(
+        pageOf(
+          presentationsFor(assignment)
+            .filter((d) => d.teamName.toLowerCase().includes(q))
+            .sort((a, b) => a.teamName.localeCompare(b.teamName) || a.id - b.id),
+          url,
+        ),
+      );
+    }
+    if (path === '/projects/3/assignments' && method === 'POST') {
+      const assignment = {
+        ...body,
+        id: state.assignments.length + 1,
+        projectId: 3,
+        published: false,
+        deliveries: [],
+      };
+      state.assignments.push(assignment);
+      return reply(assignment, 201);
+    }
+    if (/^\/assignments\/\d+$/.test(path)) {
+      const assignment = state.assignments.find((a) => a.id === Number(path.split('/')[2]));
+      Object.assign(assignment, body);
+      if (assignment.id === 1) {
+        state.rubric = assignment.rubric;
+        state.delivery.rubric = assignment.rubric;
+      }
+      for (const d of state.extraDeliveries.filter((d) => d.assignmentId === assignment.id))
+        Object.assign(d, { rubric: assignment.rubric });
+      return reply(assignment);
+    }
+    if (/^\/assignments\/\d+\/publication$/.test(path)) {
+      const assignment = state.assignments.find((a) => a.id === Number(path.split('/')[2]));
+      if (!assignment.published) {
+        assignment.published = true;
+        for (const team of state.project.teams.filter((t) => t.teamStatus === 'CONFIRMED'))
+          state.extraDeliveries.push({
+            ...state.delivery,
+            id: 6 + state.extraDeliveries.length,
+            teamId: team.teamId,
+            teamName: team.teamName,
+            assignmentId: assignment.id,
+            assignmentTitle: assignment.title,
+            description: assignment.description,
+            dueDate: assignment.dueDate,
+            rubric: assignment.rubric,
+            evaluation: null,
+            status: 'CREATED',
+            allowedResolutions: [],
+            allowedActions: state.role === 'STUDENT' ? ['SUBMITTED'] : [],
+          });
+      }
+      return reply(assignment);
+    }
+    if (/^\/deliveries\/[6-9]\d*(?:\/evaluation)?$/.test(path)) {
+      const d = state.extraDeliveries.find((d) => d.id === Number(path.split('/')[2]));
+      if (!d) return reply({ message: 'No encontrada' }, 404);
+      d.currentRole = state.role;
+      if (path.endsWith('/evaluation')) {
+        d.evaluation = {
+          ...body,
+          total: body.scores.reduce((total, s) => total + s.score, 0),
+          rubric: d.rubric,
+          createdAt: '2026-11-28T17:00:00Z',
+        };
+        d.status = body.resolution;
+        d.allowedResolutions = [];
+        return reply(d.evaluation);
+      }
+      if (method === 'PATCH') {
+        Object.assign(d, body);
+        d.allowedActions = [];
+      }
+      if (state.role === 'STUDENT') {
+        d.allowedResolutions = [];
+        d.allowedActions = ['CREATED', 'CHANGES_REQUESTED'].includes(d.status) ? ['SUBMITTED'] : [];
+      } else {
+        d.allowedActions = [];
+        d.allowedResolutions = ['SUBMITTED', 'REVIEWING'].includes(d.status)
+          ? ['APPROVED', 'CHANGES_REQUESTED']
+          : [];
+      }
+      return reply(d);
+    }
     if (path === '/projects/3/rubric') {
       if (method === 'PUT') {
         state.rubric = body;
@@ -228,6 +454,8 @@ export async function installApi(context, options = {}) {
     }
     if (/^\/teams\/\d+$/.test(path)) {
       const team = state.project.teams.find((t) => t.teamId === Number(path.split('/').at(-1)));
+      if (team && state.role === 'STUDENT' && !team.memberUserIds.includes(8))
+        return reply({ message: 'Sólo podés acceder a tu equipo y entrega.' }, 403);
       return team
         ? reply({
             ...team,
@@ -277,8 +505,11 @@ export async function installApi(context, options = {}) {
     }
     if (path === '/deliveries/5' && method === 'PATCH') {
       state.delivery.status = body.status;
-      state.delivery.allowedActions =
-        body.status === 'REVIEWING' ? ['CHANGES_REQUESTED', 'APPROVED'] : [];
+      state.delivery.submissionUrl = body.submissionUrl ?? null;
+      state.delivery.submissionNote = body.submissionNote ?? null;
+      state.delivery.allowedActions = [];
+      state.delivery.allowedResolutions =
+        state.role === 'TEACHER' ? ['APPROVED', 'CHANGES_REQUESTED'] : [];
       return reply(state.delivery);
     }
     if (path === '/deliveries/5') return reply(state.delivery);
@@ -290,6 +521,9 @@ export async function installApi(context, options = {}) {
         rubric: state.rubric,
         createdAt: '2026-11-25T16:00:00Z',
       };
+      state.delivery.status = body.resolution;
+      state.delivery.allowedActions = [];
+      state.delivery.allowedResolutions = [];
       return reply(state.delivery.evaluation);
     }
     if (path === '/api/dashboard') {
@@ -313,6 +547,14 @@ export async function installApi(context, options = {}) {
         unreadNotificationCount: state.notifications.filter((n) => !n.isRead).length,
       });
     }
+    if (path === '/api/notifications/read-all') {
+      if (state.failReadAllNotifications)
+        return reply({ message: 'No se pudieron marcar todas como leídas.' }, 500);
+      state.notifications.forEach((notice) => {
+        notice.isRead = true;
+      });
+      return reply(null, 204);
+    }
     if (path === '/api/notifications') {
       const q = (url.searchParams.get('q') ?? '').toLowerCase();
       const status = url.searchParams.get('status') ?? 'ALL';
@@ -326,6 +568,8 @@ export async function installApi(context, options = {}) {
       return reply(pageOf(items, url));
     }
     if (/^\/api\/notifications\/\d+\/read$/.test(path)) {
+      if (state.failReadNotification)
+        return reply({ message: 'No se pudo marcar como leída.' }, 500);
       state.notifications.find((n) => n.id === Number(path.split('/')[3])).isRead = true;
       return reply(null, 204);
     }

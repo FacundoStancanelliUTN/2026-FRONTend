@@ -55,10 +55,10 @@ export function ProjectForm({ value, mutation, onDirtyChange }) {
       });
       return;
     }
-    const { projectName, ...editable } = values;
+    const { projectName, dueDate, allowLate, ...editable } = values;
     mutation.mutate(
       {
-        ...(value ? editable : { ...editable, projectName }),
+        ...(value ? editable : { ...editable, projectName, dueDate, allowLate }),
         teamFormationDeadline: values.teamFormationDeadline || null,
       },
       { onSuccess: clearDirty },
@@ -108,12 +108,20 @@ export function ProjectForm({ value, mutation, onDirtyChange }) {
         Las fechas límite incluyen todo el día en UTC. La actividad se muestra en horario de
         Argentina.
       </Alert>
-      <TextField
-        label="Fecha de entrega (UTC)"
-        type="date"
-        {...fieldProps(form, 'dueDate')}
-        slotProps={{ inputLabel: { shrink: true } }}
-      />
+      {value && (
+        <Alert severity="info">
+          Configurá fechas, consignas y rúbricas desde la sección Entregas del TP.
+        </Alert>
+      )}
+      {!value && (
+        <TextField
+          label="Fecha de entrega (UTC)"
+          type="date"
+          {...fieldProps(form, 'dueDate')}
+          slotProps={{ inputLabel: { shrink: true } }}
+          helperText="Fecha de la entrega inicial. Después podés configurar más entregas dentro del TP."
+        />
+      )}
       <Controller
         name="type"
         control={form.control}
@@ -130,22 +138,24 @@ export function ProjectForm({ value, mutation, onDirtyChange }) {
           </TextField>
         )}
       />
-      <Controller
-        name="allowLate"
-        control={form.control}
-        render={({ field }) => (
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={field.value}
-                onChange={field.onChange}
-                slotProps={{ input: { ref: field.ref } }}
-              />
-            }
-            label="Permitir entregas después del vencimiento"
-          />
-        )}
-      />
+      {!value && (
+        <Controller
+          name="allowLate"
+          control={form.control}
+          render={({ field }) => (
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={field.value}
+                  onChange={field.onChange}
+                  slotProps={{ input: { ref: field.ref } }}
+                />
+              }
+              label="Permitir presentaciones tardías en la entrega inicial"
+            />
+          )}
+        />
+      )}
       <Controller
         name="teamFormationMode"
         control={form.control}

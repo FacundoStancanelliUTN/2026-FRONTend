@@ -7,10 +7,12 @@ import {
   CircularProgress,
   Container,
   Drawer,
+  IconButton,
   Stack,
   Toolbar,
   Typography,
 } from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
 import { Header } from './Header.jsx';
 import { Sidebar } from './Sidebar.jsx';
 import { ResourceBreadcrumbs } from './ResourceBreadcrumbs.jsx';
@@ -27,9 +29,9 @@ export function AppShell() {
             variant="permanent"
             sx={{
               display: { xs: 'none', md: 'block' },
-              width: 232,
+              width: 264,
               flexShrink: 0,
-              '& .MuiDrawer-paper': { width: 232 },
+              '& .MuiDrawer-paper': { width: 264 },
             }}
           >
             <Toolbar />
@@ -39,9 +41,18 @@ export function AppShell() {
             variant="temporary"
             open={mobileOpen}
             onClose={() => setMobileOpen(false)}
-            sx={{ display: { md: 'none' }, '& .MuiDrawer-paper': { width: 260 } }}
+            sx={{
+              zIndex: (theme) => theme.zIndex.drawer + 2,
+              display: { md: 'none' },
+              '& .MuiDrawer-paper': { width: 'min(300px, calc(100vw - 24px))' },
+            }}
           >
-            <Toolbar />
+            <Toolbar sx={{ justifyContent: 'space-between', gap: 2 }}>
+              <Typography variant="h2">Navegación</Typography>
+              <IconButton aria-label="Cerrar navegación" onClick={() => setMobileOpen(false)}>
+                <CloseIcon />
+              </IconButton>
+            </Toolbar>
             <Sidebar onNavigate={() => setMobileOpen(false)} />
           </Drawer>
           <Box component="main" id="main-content" sx={{ flex: 1, minWidth: 0, py: 3 }}>

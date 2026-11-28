@@ -1,6 +1,7 @@
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Chip, Paper, Stack, Tab, Tabs, Typography, LinearProgress } from '@mui/material';
-import { useNotifications, useReadNotification } from './hooks.js';
+import { useNotifications, useReadNotification, useReadAllNotifications } from './hooks.js';
 import { ErrorState } from '../../shared/ui/ErrorState.jsx';
 import { LoadingState } from '../../shared/ui/LoadingState.jsx';
 import { EmptyState } from '../../shared/ui/EmptyState.jsx';
@@ -14,14 +15,29 @@ import { usePagedSearch, useValidPage } from '../../shared/lib/usePagedSearch.js
 export function NotificationsPage() {
   const search = usePagedSearch();
   const notices = useNotifications(search);
+  const readAll = useReadAllNotifications();
+  const entered = useRef(false);
+  const markAll = readAll.mutate;
+  useEffect(() => {
+    if (entered.current) return;
+    entered.current = true;
+    markAll();
+  }, [markAll]);
   useValidPage(notices.data, search.page, search.setPage);
   const statuses = ['ALL', 'UNREAD', 'READ'];
   const result = notices.data;
   return (
     <Stack spacing={3} aria-busy={notices.isFetching}>
       <PageHeader eyebrow="ACTIVIDAD" title="Notificaciones">
-        Buscá tus notificaciones y filtrá por estado de lectura.
+        Al entrar se marcan todas tus notificaciones como leídas. Podés buscar y consultar los
+        avisos de tus comisiones.
       </PageHeader>
+      <MutationError mutation={readAll} />
+      {readAll.isError && !readAll.isUncertain && (
+        <Button disabled={readAll.isPending} onClick={() => readAll.mutate()}>
+          Reintentar marcar todas como leídas
+        </Button>
+      )}
       <SearchForm query={search.q} label="Buscar notificaciones" onSearch={search.search} />
       <Tabs
         value={statuses.indexOf(search.status)}
@@ -83,6 +99,7 @@ function NotificationRow({ notice }) {
           />
           {!notice.isRead && (
             <Button
+              variant="outlined"
               disabled={read.isPending || read.isUncertain}
               onClick={() => read.mutate(notice.id)}
             >
