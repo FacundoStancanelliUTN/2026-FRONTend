@@ -49,14 +49,11 @@ test('docente: crear y editar TP, elegir integrante, confirmar equipo y reintent
   await page.goto('/comisiones/1/tps/nuevo');
   await page.getByLabel('Título', { exact: true }).fill('TP nuevo');
   await page.getByLabel('Descripción').fill('Descripción del TP nuevo');
-  await page.getByLabel('Fecha de entrega (UTC)', { exact: true }).fill('2026-12-20');
+  await expect(page.getByLabel('Fecha de entrega (UTC)', { exact: true })).toHaveCount(0);
   await page.getByLabel('Fecha límite de equipos (UTC)', { exact: true }).fill('2026-12-21');
   await page.getByLabel('Owner del template').fill('test-org');
   await page.getByLabel('Repositorio template').fill('template');
   await page.getByLabel('Organización destino').fill('test-org');
-  await page.getByRole('button', { name: 'Guardar TP' }).click();
-  await expect(page.getByText('Debe ser anterior o igual a la fecha de entrega.')).toBeVisible();
-  await page.getByLabel('Fecha límite de equipos (UTC)', { exact: true }).fill('2026-12-10');
   await page.getByRole('button', { name: 'Guardar TP' }).click();
   await expect(page).toHaveURL(/\/tps\/3$/);
   expect(

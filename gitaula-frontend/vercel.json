@@ -1,0 +1,64 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "cleanUrls": false,
+  "trailingSlash": false,
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://dsi-proyecto-backend.onrender.com/api/:path*"
+    },
+    {
+      "source": "/commissions",
+      "destination": "https://dsi-proyecto-backend.onrender.com/commissions"
+    },
+    {
+      "source": "/commissions/:path*",
+      "destination": "https://dsi-proyecto-backend.onrender.com/commissions/:path*"
+    },
+    {
+      "source": "/projects",
+      "destination": "https://dsi-proyecto-backend.onrender.com/projects"
+    },
+    {
+      "source": "/projects/:path*",
+      "destination": "https://dsi-proyecto-backend.onrender.com/projects/:path*"
+    },
+    {
+      "source": "/teams",
+      "destination": "https://dsi-proyecto-backend.onrender.com/teams"
+    },
+    {
+      "source": "/teams/:path*",
+      "destination": "https://dsi-proyecto-backend.onrender.com/teams/:path*"
+    },
+    {
+      "source": "/deliveries",
+      "destination": "https://dsi-proyecto-backend.onrender.com/deliveries"
+    },
+    {
+      "source": "/deliveries/:path*",
+      "destination": "https://dsi-proyecto-backend.onrender.com/deliveries/:path*"
+    },
+    {
+      "source": "/assignments",
+      "destination": "https://dsi-proyecto-backend.onrender.com/assignments"
+    },
+    {
+      "source": "/assignments/:path*",
+      "destination": "https://dsi-proyecto-backend.onrender.com/assignments/:path*"
+    },
+    {
+      "source": "/users",
+      "destination": "https://dsi-proyecto-backend.onrender.com/users"
+    },
+    {
+      "source": "/users/:path*",
+      "destination": "https://dsi-proyecto-backend.onrender.com/users/:path*"
+    },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

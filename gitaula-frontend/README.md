@@ -27,6 +27,69 @@ retorno temporal se valida como interna, se guarda sin credenciales en
 sessionStorage y se elimina al completar el acceso. localStorage sólo conserva
 la preferencia visual `gitaula-theme`.
 
+## Deploy en Vercel
+
+Configurar el proyecto con **Root Directory** `gitaula-frontend`, **Framework
+Preset** `Vite`, **Build Command** `npm run build` y **Output Directory** `dist`.
+Vercel ejecuta los comandos dentro de **Root Directory**: la instalacion es
+`npm ci`, sin agregar nuevamente `--prefix gitaula-frontend`.
+El `vercel.json` de la raiz mantiene la misma configuracion que el de esta
+subcarpeta para el despliegue mediante CLI desde la raiz del repositorio.
+El archivo `vercel.json` fija el build, reenvía las rutas del backend a
+`https://dsi-proyecto-backend.onrender.com` y permite abrir directamente las
+rutas de React Router, incluido `/auth/callback`. Las reglas de `/api`,
+`/commissions`, `/projects`, `/teams`, `/deliveries`, `/assignments` y `/users`
+se evalúan antes del fallback de la SPA.
+
+Las rutas base tienen reglas exactas ademas de sus comodines. Por ejemplo,
+`/commissions` se reenvia a `/commissions`, sin agregar una barra final:
+Spring distingue esa ruta de `/commissions/`. Las consultas (`userId`,
+`page`, `size`, `q`) se conservan en el proxy.
+
+Para usar este proxy, mantener las llamadas del frontend en el mismo origen:
+
+```env
+VITE_API_BASE_URL=/api
+VITE_BUSINESS_API_BASE_URL=
+```
+
+Estos son también los valores por defecto si no se definen esas variables.
+`VITE_BACKEND_URL` sólo configura el proxy local de Vite. Las variables `VITE_*`
+se incorporan al build; después de cambiarlas o actualizar `vercel.json`,
+crear un nuevo deployment.
+
+Ambos archivos fijan `cleanUrls=false` para que el fallback a `/index.html`
+funcione al entrar directamente a `/auth/callback` o cualquier otra ruta SPA.
+El deployment debe incluir los archivos de configuracion actualizados.
+
+En Render, configurar:
+
+```env
+BACKEND_PUBLIC_URL=https://dsi-proyecto-backend.onrender.com
+FRONTEND_AUTH_CALLBACK_URL=https://2026-1c-frontend-dsi.vercel.app/auth/callback
+CORS_ALLOWED_ORIGINS=https://2026-1c-frontend-dsi.vercel.app
+AUTH_COOKIE_SECURE=true
+AUTH_COOKIE_SAME_SITE=Lax
+AUTH_COOKIE_DOMAIN=
+```
+
+Usar el dominio publico de **Production** para el callback. El alias
+`2026-frontend-dsi-cdv9.vercel.app` tiene proteccion de autenticacion de Vercel;
+no es el dominio publico usado en este despliegue.
+
+La cookie de sesión se emite al canjear el `loginCode` a través del proxy.
+Dejar `AUTH_COOKIE_DOMAIN` vacío permite que el navegador la asocie al dominio
+del frontend que recibió la respuesta. El callback de GitHub App debe ser
+`https://dsi-proyecto-backend.onrender.com/api/auth/github/callback`.
+
+Tras desplegar, `/api/auth/me` debe responder JSON `401` sin una sesión o
+`200` con una sesión válida. Un `404` de Vercel indica que no se aplicaron
+las reglas del proxy; HTML de la SPA en esa ruta indica que cayó en el fallback.
+
+Si el navegador pide `/src/main.jsx` en producción, se está publicando el HTML
+fuente: revisar la carpeta raíz, el comando de build y la salida `dist`, y crear
+un nuevo deployment.
+
 ## Organización
 
 - `src/theme`: tema claro/oscuro, tipografía, densidad y overrides MUI.

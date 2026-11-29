@@ -1,16 +1,7 @@
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  Alert,
-  Button,
-  Checkbox,
-  FormControlLabel,
-  MenuItem,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Alert, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { projectFormSchema } from './projectFormSchema';
 import { fieldProps } from '../../shared/lib/form.js';
 import { useUnsavedChanges } from '../../shared/ui/UnsavedChanges.jsx';
@@ -23,9 +14,7 @@ const valuesOf = (value) => ({
   targetOrg: value?.targetOrg ?? '',
   teamFormationMode: value?.teamFormationMode ?? 'MANUAL_TEACHER',
   teamFormationDeadline: value?.teamFormationDeadline ?? '',
-  dueDate: value?.dueDate ?? '',
   type: value?.type ?? 'GROUP',
-  allowLate: value?.allowLate ?? false,
 });
 export function ProjectForm({ value, mutation, onDirtyChange }) {
   const form = useForm({
@@ -55,10 +44,10 @@ export function ProjectForm({ value, mutation, onDirtyChange }) {
       });
       return;
     }
-    const { projectName, dueDate, allowLate, ...editable } = values;
+    const { projectName, ...editable } = values;
     mutation.mutate(
       {
-        ...(value ? editable : { ...editable, projectName, dueDate, allowLate }),
+        ...(value ? editable : { ...editable, projectName }),
         teamFormationDeadline: values.teamFormationDeadline || null,
       },
       { onSuccess: clearDirty },
@@ -108,20 +97,10 @@ export function ProjectForm({ value, mutation, onDirtyChange }) {
         Las fechas límite incluyen todo el día en UTC. La actividad se muestra en horario de
         Argentina.
       </Alert>
-      {value && (
-        <Alert severity="info">
-          Configurá fechas, consignas y rúbricas desde la sección Entregas del TP.
-        </Alert>
-      )}
-      {!value && (
-        <TextField
-          label="Fecha de entrega (UTC)"
-          type="date"
-          {...fieldProps(form, 'dueDate')}
-          slotProps={{ inputLabel: { shrink: true } }}
-          helperText="Fecha de la entrega inicial. Después podés configurar más entregas dentro del TP."
-        />
-      )}
+      <Alert severity="info">
+        El TP se crea sin entregas. Configurá cada entrega con su fecha, consigna y rúbrica desde la
+        sección Entregas del TP.
+      </Alert>
       <Controller
         name="type"
         control={form.control}
@@ -138,24 +117,6 @@ export function ProjectForm({ value, mutation, onDirtyChange }) {
           </TextField>
         )}
       />
-      {!value && (
-        <Controller
-          name="allowLate"
-          control={form.control}
-          render={({ field }) => (
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={field.value}
-                  onChange={field.onChange}
-                  slotProps={{ input: { ref: field.ref } }}
-                />
-              }
-              label="Permitir presentaciones tardías en la entrega inicial"
-            />
-          )}
-        />
-      )}
       <Controller
         name="teamFormationMode"
         control={form.control}
