@@ -15,6 +15,7 @@ const detail = teamSchema.extend({
   canLeave: z.boolean(),
   canConfirm: z.boolean(),
   canReassign: z.boolean(),
+  canAddMember: z.boolean().optional().default(false),
   otherTeams: z.array(z.object({ teamId: idSchema, teamName: z.string() })),
 });
 export const teamsApi = {
@@ -23,6 +24,8 @@ export const teamsApi = {
   create: (id, team) =>
     businessHttp(`/projects/${parseId(id)}/teams`, { method: 'POST', body: team }),
   join: (id) => businessHttp(`/teams/${parseId(id)}/members/me`, { method: 'PUT' }),
+  addMember: (id, userId) =>
+    businessHttp(`/teams/${parseId(id)}/members/${parseId(userId)}`, { method: 'PUT' }),
   leave: (id) => businessHttp(`/teams/${parseId(id)}/members/me`, { method: 'DELETE' }),
   confirm: (id) => businessHttp(`/teams/${parseId(id)}/confirmation`, { method: 'POST' }),
   provisionRepository: (id) => businessHttp(`/teams/${parseId(id)}/repository`, { method: 'POST' }),

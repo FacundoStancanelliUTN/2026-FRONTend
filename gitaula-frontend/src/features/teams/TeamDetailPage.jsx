@@ -10,6 +10,7 @@ import {
   useProvisionRepository,
 } from './hooks.js';
 import { RepositoryStatus } from './RepositoryStatus.jsx';
+import { AddTeamMemberDialog } from './AddTeamMemberDialog.jsx';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog.jsx';
 import { ErrorState } from '../../shared/ui/ErrorState.jsx';
 import { LoadingState } from '../../shared/ui/LoadingState.jsx';
@@ -21,6 +22,7 @@ export function TeamDetailPage() {
   const { teamId } = useParams();
   const navigate = useNavigate();
   const [action, setAction] = useState(null);
+  const [addingMember, setAddingMember] = useState(false);
   const team = useTeam(teamId);
   const leave = useLeaveTeam(teamId, () => navigate(`/tps/${team.data.projectId}?seccion=equipos`));
   const confirm = useConfirmTeam(() => setAction(null));
@@ -80,7 +82,17 @@ export function TeamDetailPage() {
           </Stack>
         </Paper>
       )}
-      <Typography variant="h2">Integrantes</Typography>
+      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <Typography variant="h2">Integrantes</Typography>
+        {data.canAddMember && (
+          <Button variant="outlined" onClick={() => setAddingMember(true)}>
+            Agregar integrante
+          </Button>
+        )}
+      </Stack>
+      {data.canAddMember && addingMember && (
+        <AddTeamMemberDialog team={data} onClose={() => setAddingMember(false)} />
+      )}
       <Paper variant="outlined" sx={{ p: 2 }}>
         <Stack spacing={2}>
           {!data.members.length && (

@@ -30,6 +30,13 @@ export const useProvisionRepository = () =>
   );
 export const useJoinTeam = () =>
   useDomainMutation((id) => teamsApi.join(id), invalidations.team, 'Te uniste al equipo.');
+export const useAddTeamMember = (id, onSuccess) =>
+  useDomainMutation(
+    (userId) => teamsApi.addMember(id, userId),
+    invalidations.team,
+    'Integrante agregado. Revisá la sincronización de accesos.',
+    onSuccess,
+  );
 export const useLeaveTeam = (id, onSuccess) =>
   useDomainMutation(() => teamsApi.leave(id), invalidations.team, 'Saliste del equipo.', onSuccess);
 export const useReassignMember = (id, onSuccess) =>
