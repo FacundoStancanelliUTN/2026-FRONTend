@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  Alert,
   Button,
   MenuItem,
   Paper,
@@ -28,7 +27,8 @@ import { LoadingState } from '../../shared/ui/LoadingState.jsx';
 import { StatusBadge } from '../../shared/ui/StatusBadge.jsx';
 import { MutationError } from '../../shared/ui/MutationError.jsx';
 import { useUnsavedChanges } from '../../shared/ui/UnsavedChanges.jsx';
-export function ParticipantsPanel({ commissionId, isTeacher }) {
+import { OrganizationMembershipNotice } from './OrganizationMembershipNotice.jsx';
+export function ParticipantsPanel({ commissionId, isTeacher, githubOrganization }) {
   const user = useCurrentUser();
   const search = usePagedSearch('participantes');
   const participants = useParticipantPage(commissionId, search);
@@ -65,6 +65,9 @@ export function ParticipantsPanel({ commissionId, isTeacher }) {
           </Button>
         )}
       </Stack>
+      {!isTeacher && githubOrganization && (
+        <OrganizationMembershipNotice githubOrganization={githubOrganization} />
+      )}
       <SearchForm query={search.q} label="Buscar participante" onSearch={search.search} />
       <QueryWarning query={participants} />
       <Typography variant="caption" color="text.secondary" sx={{ display: { sm: 'none' } }}>
@@ -181,9 +184,7 @@ export function ParticipantsPanel({ commissionId, isTeacher }) {
           }}
           sx={{ pt: 1 }}
         >
-          <Alert severity="info">
-            El usuario debe haber iniciado sesión en GitAula al menos una vez.
-          </Alert>
+          <OrganizationMembershipNotice isTeacher githubOrganization={githubOrganization} />
           <TextField
             label="Usuario de GitHub"
             autoFocus

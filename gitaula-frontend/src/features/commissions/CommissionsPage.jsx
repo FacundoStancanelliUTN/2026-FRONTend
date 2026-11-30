@@ -11,6 +11,7 @@ import { SearchForm } from '../../shared/ui/SearchForm.jsx';
 import { PagePagination } from '../../shared/ui/PagePagination.jsx';
 import { QueryWarning } from '../../shared/ui/QueryWarning.jsx';
 import { usePagedSearch, useValidPage } from '../../shared/lib/usePagedSearch.js';
+import { OrganizationMembershipNotice } from './OrganizationMembershipNotice.jsx';
 export function CommissionsPage() {
   const search = usePagedSearch();
   const view = useWorkView();
@@ -35,6 +36,7 @@ export function CommissionsPage() {
           ? 'Comisiones en las que participás como docente.'
           : 'Comisiones en las que participás como alumno.'}
       </PageHeader>
+      {!isTeacher && <OrganizationMembershipNotice />}
       <SearchForm
         query={search.q}
         label="Buscar por materia, comisión o año"

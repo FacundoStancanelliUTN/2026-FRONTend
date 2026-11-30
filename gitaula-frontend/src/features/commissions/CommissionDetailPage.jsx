@@ -136,7 +136,11 @@ export function CommissionDetailPage() {
         id="commission-panel-participantes"
         aria-labelledby="commission-tab-participantes"
       >
-        <ParticipantsPanel commissionId={commissionId} isTeacher={isTeacher} />
+        <ParticipantsPanel
+          commissionId={commissionId}
+          isTeacher={isTeacher}
+          githubOrganization={data.githubOrganization}
+        />
       </section>
     </Stack>
   );
