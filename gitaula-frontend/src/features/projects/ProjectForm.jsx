@@ -9,7 +9,7 @@ import { MutationError } from '../../shared/ui/MutationError.jsx';
 const valuesOf = (value, githubOrganization) => ({
   projectName: value?.projectName ?? '',
   description: value?.description ?? '',
-  templateOwner: value?.templateOwner ?? githubOrganization ?? '',
+  templateOwner: githubOrganization ?? value?.templateOwner ?? '',
   templateRepo: value?.templateRepo ?? '',
   targetOrg: githubOrganization ?? value?.targetOrg ?? '',
   teamFormationMode: value?.teamFormationMode ?? 'MANUAL_TEACHER',
@@ -47,9 +47,11 @@ export function ProjectForm({ value, mutation, onDirtyChange, githubOrganization
       });
       return;
     }
+    const { templateOwner, targetOrg, ...project } = values;
     mutation.mutate(
       {
-        ...values,
+        ...project,
+        ...(!githubOrganization ? { templateOwner, targetOrg } : {}),
         teamFormationDeadline: values.teamFormationDeadline || null,
       },
       { onSuccess: clearDirty },
@@ -127,18 +129,18 @@ export function ProjectForm({ value, mutation, onDirtyChange, githubOrganization
         slotProps={{ inputLabel: { shrink: true } }}
       />
       <Typography variant="h2">GitHub</Typography>
-      <TextField label="Owner del template" {...fieldProps(form, 'templateOwner')} />
+      {githubOrganization ? (
+        <Typography color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+          Organización de la comisión: {githubOrganization}. Se usará para el template y los
+          repositorios de los equipos.
+        </Typography>
+      ) : (
+        <TextField label="Owner del template" {...fieldProps(form, 'templateOwner')} />
+      )}
       <TextField label="Repositorio template" {...fieldProps(form, 'templateRepo')} />
-      <TextField
-        label="Organización destino"
-        {...fieldProps(form, 'targetOrg')}
-        slotProps={{ input: { readOnly: Boolean(githubOrganization) } }}
-        helperText={
-          githubOrganization
-            ? 'Se usa la organización de GitHub conectada a la comisión.'
-            : form.formState.errors.targetOrg?.message
-        }
-      />
+      {!githubOrganization && (
+        <TextField label="Organización destino" {...fieldProps(form, 'targetOrg')} />
+      )}
       <MutationError mutation={mutation} />
       <Button
         type="submit"

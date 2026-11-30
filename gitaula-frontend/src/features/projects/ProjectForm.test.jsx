@@ -32,17 +32,47 @@ describe('Creación de TP sin entrega inicial', () => {
   });
 });
 
-it('hereda y bloquea la organización de la comisión al crear un TP', async () => {
+it('muestra la organización de la comisión sin pedir owner ni destino al crear un TP', async () => {
   const mutation = { mutate: vi.fn() };
   const user = userEvent.setup();
   render(<ProjectForm mutation={mutation} githubOrganization="mi-universidad" />);
-  expect(screen.getByLabelText('Organización destino')).toHaveValue('mi-universidad');
-  expect(screen.getByLabelText('Organización destino')).toHaveAttribute('readonly');
-  expect(screen.getByLabelText('Owner del template')).toHaveValue('mi-universidad');
+  expect(screen.queryByLabelText('Organización destino')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Owner del template')).not.toBeInTheDocument();
+  expect(screen.getByText(/Organización de la comisión: mi-universidad/)).toBeInTheDocument();
   await user.type(screen.getByLabelText('Título'), 'TP nuevo');
   await user.type(screen.getByLabelText('Descripción'), 'Descripción del TP');
   await user.type(screen.getByLabelText('Repositorio template'), 'template');
   await user.click(screen.getByRole('button', { name: 'Guardar TP' }));
   await waitFor(() => expect(mutation.mutate).toHaveBeenCalledOnce());
-  expect(mutation.mutate.mock.calls[0][0]).toMatchObject({ targetOrg: 'mi-universidad' });
+  expect(mutation.mutate.mock.calls[0][0]).toMatchObject({ templateRepo: 'template' });
+  expect(mutation.mutate.mock.calls[0][0]).not.toHaveProperty('targetOrg');
+  expect(mutation.mutate.mock.calls[0][0]).not.toHaveProperty('templateOwner');
+});
+
+it('conserva la herencia de la comisión al editar el repositorio template', async () => {
+  const mutation = { mutate: vi.fn() };
+  const user = userEvent.setup();
+  render(
+    <ProjectForm
+      mutation={mutation}
+      githubOrganization="mi-universidad"
+      value={{
+        projectName: 'TP existente',
+        description: 'Descripción del TP',
+        templateOwner: 'mi-universidad',
+        templateRepo: 'template',
+        targetOrg: 'mi-universidad',
+        teams: [],
+      }}
+    />,
+  );
+  expect(screen.queryByLabelText('Owner del template')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Organización destino')).not.toBeInTheDocument();
+  await user.clear(screen.getByLabelText('Repositorio template'));
+  await user.type(screen.getByLabelText('Repositorio template'), 'nuevo-template');
+  await user.click(screen.getByRole('button', { name: 'Guardar TP' }));
+  await waitFor(() => expect(mutation.mutate).toHaveBeenCalledOnce());
+  expect(mutation.mutate.mock.calls[0][0]).toMatchObject({ templateRepo: 'nuevo-template' });
+  expect(mutation.mutate.mock.calls[0][0]).not.toHaveProperty('targetOrg');
+  expect(mutation.mutate.mock.calls[0][0]).not.toHaveProperty('templateOwner');
 });

@@ -51,15 +51,20 @@ test('docente: crear y editar TP, elegir integrante, confirmar equipo y reintent
   await page.getByLabel('Descripción').fill('Descripción del TP nuevo');
   await expect(page.getByLabel('Fecha de entrega (UTC)', { exact: true })).toHaveCount(0);
   await page.getByLabel('Fecha límite de equipos (UTC)', { exact: true }).fill('2026-12-21');
-  await page.getByLabel('Owner del template').fill('test-org');
+  await expect(page.getByLabel('Owner del template')).toHaveCount(0);
   await page.getByLabel('Repositorio template').fill('template');
-  await expect(page.getByLabel('Organización destino')).toHaveValue('test-org');
-  await expect(page.getByLabel('Organización destino')).not.toBeEditable();
+  await expect(page.getByLabel('Organización destino')).toHaveCount(0);
+  await expect(page.getByText(/Organización de la comisión: test-org/)).toBeVisible();
   await page.getByRole('button', { name: 'Guardar TP' }).click();
   await expect(page).toHaveURL(/\/tps\/3$/);
   expect(
     state.calls.filter((c) => c.path === '/commissions/1/projects' && c.method === 'POST'),
   ).toHaveLength(1);
+  const created = state.calls.find(
+    (c) => c.path === '/commissions/1/projects' && c.method === 'POST',
+  );
+  expect(created.body).not.toHaveProperty('templateOwner');
+  expect(created.body).not.toHaveProperty('targetOrg');
   await page.getByRole('button', { name: 'Editar TP' }).click();
   await page.getByRole('dialog').getByLabel('Descripción').fill('Descripción editada');
   await page.getByRole('dialog').getByRole('button', { name: 'Guardar TP' }).click();
