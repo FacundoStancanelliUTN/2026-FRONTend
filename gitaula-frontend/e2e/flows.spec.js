@@ -550,7 +550,7 @@ test('comisión: un rechazo de la organización conserva el formulario y permite
   await page.getByLabel('Comisión', { exact: true }).fill('Comisión nueva');
   await page.getByLabel('Organización de GitHub').fill('otra-universidad');
   await page.getByRole('button', { name: 'Crear comisión', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('Debés ser propietario');
+  await expect(page.getByRole('alert').filter({ hasText: 'Debés ser propietario' })).toBeVisible();
   await expect(page.getByLabel('Organización de GitHub')).toHaveValue('otra-universidad');
   await expect(page.getByRole('button', { name: 'Crear comisión', exact: true })).toBeEnabled();
   await expect(page).toHaveURL(/\/comisiones\/nueva$/);

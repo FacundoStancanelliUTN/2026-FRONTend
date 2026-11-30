@@ -4,7 +4,17 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from 'react-router-dom';
-import { Button, MenuItem, Paper, Stack, TextField } from '@mui/material';
+import {
+  Alert,
+  AlertTitle,
+  Button,
+  MenuItem,
+  Paper,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
+import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import { useCreateCommission } from './hooks.js';
 import { useCurrentUser } from '../auth/useCurrentUser.js';
 import { PageHeader } from '../../shared/ui/PageHeader.jsx';
@@ -25,6 +35,12 @@ const schema = z.object({
       /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/,
       'Ingresá sólo el nombre de la organización, sin URL.',
     ),
+});
+const installationErrorSchema = z.object({
+  code: z.literal('GITHUB_APP_NOT_INSTALLED'),
+  installationUrl: z
+    .string()
+    .regex(/^https:\/\/github\.com\/apps\/[A-Za-z0-9][A-Za-z0-9-]*\/installations\/new$/),
 });
 export function CommissionCreatePage() {
   const navigate = useNavigate();
@@ -49,6 +65,7 @@ export function CommissionCreatePage() {
     navigate('/comisiones');
   });
   useUnsavedChanges(form.formState.isDirty && !create.isSuccess);
+  const installationError = installationErrorSchema.safeParse(create.error?.details);
   return (
     <>
       <PageHeader eyebrow="NUEVA COMISIÓN" title="Creá un espacio para tu cursada">
@@ -82,6 +99,12 @@ export function CommissionCreatePage() {
             <MenuItem value="SECOND_TERM">Segundo cuatrimestre</MenuItem>
             <MenuItem value="ANNUAL">Anual</MenuItem>
           </TextField>
+          <Alert severity="info">
+            <AlertTitle>Instalación de GitAula obligatoria</AlertTitle>
+            Debés instalar GitAula en la organización antes de crear la comisión. Si aún no lo
+            hiciste, un propietario debe instalarla y aprobar los permisos solicitados. Iniciar
+            sesión con GitHub no instala la app en la organización.
+          </Alert>
           <TextField
             label="Organización de GitHub"
             {...fieldProps(form, 'githubOrganization')}
@@ -89,10 +112,28 @@ export function CommissionCreatePage() {
             autoComplete="off"
             helperText={
               form.formState.errors.githubOrganization?.message ||
-              'Ingresá el nombre, sin URL. Debés ser propietario de la organización y tener instalada la App de GitAula.'
+              'Ingresá el nombre, sin URL. Debés ser propietario de esa organización.'
             }
           />
           <MutationError mutation={create} />
+          {create.isError && installationError.success && (
+            <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
+              <Typography variant="body2">
+                En GitHub, elegí la organización que querés vincular. Después de instalar la app,
+                volvé a esta pestaña y reintentá crear la comisión. Tus datos se conservan.
+              </Typography>
+              <Button
+                component="a"
+                href={installationError.data.installationUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="outlined"
+                endIcon={<OpenInNewIcon />}
+              >
+                Instalar GitAula en GitHub
+              </Button>
+            </Stack>
+          )}
           <Button
             type="submit"
             variant="contained"
