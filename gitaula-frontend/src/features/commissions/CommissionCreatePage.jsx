@@ -21,6 +21,7 @@ import { PageHeader } from '../../shared/ui/PageHeader.jsx';
 import { fieldProps } from '../../shared/lib/form.js';
 import { useUnsavedChanges } from '../../shared/ui/UnsavedChanges.jsx';
 import { MutationError } from '../../shared/ui/MutationError.jsx';
+import { OrganizationCreationNotice } from './OrganizationCreationNotice.jsx';
 const schema = z.object({
   subjectName: z.string().trim().min(2, 'Ingresá el nombre de la materia.'),
   subjectCode: z.string().trim().min(2, 'Ingresá el código.'),
@@ -99,6 +100,7 @@ export function CommissionCreatePage() {
             <MenuItem value="SECOND_TERM">Segundo cuatrimestre</MenuItem>
             <MenuItem value="ANNUAL">Anual</MenuItem>
           </TextField>
+          <OrganizationCreationNotice />
           <Alert severity="info">
             <AlertTitle>Instalación de GitAula obligatoria</AlertTitle>
             Debés instalar GitAula en la organización antes de crear la comisión. Si aún no lo
