@@ -39,6 +39,13 @@ export const useAddTeamMember = (id, onSuccess) =>
   );
 export const useLeaveTeam = (id, onSuccess) =>
   useDomainMutation(() => teamsApi.leave(id), invalidations.team, 'Saliste del equipo.', onSuccess);
+export const useRemoveTeamMember = (id, onSuccess) =>
+  useDomainMutation(
+    (userId) => teamsApi.removeMember(id, userId),
+    invalidations.team,
+    'Integrante quitado del equipo. Revisá la sincronización de accesos.',
+    onSuccess,
+  );
 export const useReassignMember = (id, onSuccess) =>
   useDomainMutation(
     ({ userId, destination }) => teamsApi.reassign(id, userId, destination),

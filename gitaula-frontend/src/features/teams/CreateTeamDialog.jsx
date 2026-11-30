@@ -25,7 +25,9 @@ export function CreateTeamDialog({ project, open, onClose }) {
   useUnsavedChanges(open && dirty);
   const assigned = new Set(project.teams.flatMap((team) => team.memberUserIds));
   const options =
-    participants.data?.filter((p) => p.status === 'ACTIVE' && !assigned.has(p.userId)) ?? [];
+    participants.data?.filter(
+      (p) => p.status === 'ACTIVE' && p.role === 'STUDENT' && !assigned.has(p.userId),
+    ) ?? [];
   const individual = project.type === 'INDIVIDUAL';
   function submit(event) {
     event.preventDefault();
@@ -79,7 +81,7 @@ export function CreateTeamDialog({ project, open, onClose }) {
               getOptionDisabled={(p) =>
                 individual && members.length === 1 && members[0].userId !== p.userId
               }
-              noOptionsText="No hay participantes activos disponibles"
+              noOptionsText="No hay alumnos activos disponibles"
               renderInput={(params) => (
                 <TextField
                   {...params}
@@ -87,7 +89,7 @@ export function CreateTeamDialog({ project, open, onClose }) {
                   helperText={
                     individual
                       ? 'Este TP admite un integrante por equipo.'
-                      : 'Participantes activos de esta comisión sin equipo en el TP.'
+                      : 'Alumnos activos de esta comisión sin equipo en el TP.'
                   }
                 />
               )}

@@ -14,12 +14,15 @@ import {
 const projectListSchema = projectSummarySchema.extend({
   role: roleSchema,
   commissionName: z.string(),
+  githubOrganization: z.string().nullable().optional(),
   dueDate: z.string().nullable(),
 });
 const deliveryListSchema = z.object({
   id: idSchema,
   status: statusSchema,
   projectTitle: z.string(),
+  commissionName: z.string().nullable().optional(),
+  githubOrganization: z.string().nullable().optional(),
   assignmentTitle: z.string().optional(),
   assignmentId: idSchema.optional(),
   teamName: z.string(),

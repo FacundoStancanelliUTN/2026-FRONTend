@@ -23,9 +23,12 @@ export function AcademicProjectList({ projects }) {
               >
                 {project.projectName}
               </MuiLink>
+              <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+                Comisión: {project.commissionName} · Organización:{' '}
+                {project.githubOrganization ?? 'Sin configurar'}
+              </Typography>
               <Typography variant="body2" color="text.secondary">
-                {project.commissionName} · Próximo vencimiento: {calendarDate(project.dueDate)}{' '}
-                (UTC)
+                Próximo vencimiento: {calendarDate(project.dueDate)} (UTC)
               </Typography>
             </Stack>
             <Button
@@ -68,6 +71,14 @@ export function AcademicDeliveryList({ deliveries, isTeacher }) {
                   {delivery.projectTitle}
                   {delivery.assignmentTitle ? ` · ${delivery.assignmentTitle}` : ''}
                 </MuiLink>
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ overflowWrap: 'anywhere' }}
+                >
+                  Comisión: {delivery.commissionName ?? 'Sin información'} · Organización:{' '}
+                  {delivery.githubOrganization ?? 'Sin configurar'}
+                </Typography>
                 <Typography variant="body2" color="text.secondary">
                   {delivery.teamName} · Entrega: {calendarDate(delivery.dueDate)} (UTC)
                 </Typography>

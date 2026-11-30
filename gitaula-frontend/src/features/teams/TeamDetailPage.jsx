@@ -8,6 +8,7 @@ import {
   useConfirmTeam,
   useReassignMember,
   useProvisionRepository,
+  useRemoveTeamMember,
 } from './hooks.js';
 import { RepositoryStatus } from './RepositoryStatus.jsx';
 import { AddTeamMemberDialog } from './AddTeamMemberDialog.jsx';
@@ -32,17 +33,25 @@ export function TeamDetailPage() {
   const leave = useLeaveTeam(teamId, () => navigate(`/tps/${team.data.projectId}?seccion=equipos`));
   const confirm = useConfirmTeam(() => setAction(null));
   const move = useReassignMember(teamId, () => setAction(null));
+  const removeMember = useRemoveTeamMember(teamId, () => setAction(null));
   const provision = useProvisionRepository();
   if (team.isPending) return <LoadingState />;
   if (team.isError && (!team.data || [403, 404].includes(team.error.status)))
     return <ErrorState error={team.error} retry={team.refetch} />;
   const data = team.data;
   const activeMutation =
-    action?.type === 'leave' ? leave : action?.type === 'move' ? move : confirm;
+    action?.type === 'leave'
+      ? leave
+      : action?.type === 'move'
+        ? move
+        : action?.type === 'remove'
+          ? removeMember
+          : confirm;
   function confirmAction() {
     if (action.type === 'leave') leave.mutate();
     else if (action.type === 'move')
       move.mutate({ userId: action.userId, destination: action.destination });
+    else if (action.type === 'remove') removeMember.mutate(action.userId);
     else confirm.mutate(data.teamId);
   }
   return (
@@ -161,6 +170,18 @@ export function TeamDetailPage() {
                   ))}
                 </TextField>
               )}
+              {data.currentRole === 'TEACHER' && (
+                <Button
+                  color="error"
+                  aria-label={`Quitar a @${member.githubLogin} del equipo`}
+                  onClick={() => {
+                    removeMember.reset();
+                    setAction({ type: 'remove', userId: member.userId, login: member.githubLogin });
+                  }}
+                >
+                  Quitar integrante
+                </Button>
+              )}
             </Stack>
           ))}
         </Stack>
@@ -209,9 +230,12 @@ export function TeamDetailPage() {
             ? '¿Salir del equipo?'
             : action?.type === 'move'
               ? `¿Reasignar a @${action.login}?`
-              : '¿Confirmar equipo?'
+              : action?.type === 'remove'
+                ? `¿Quitar a @${action.login} del equipo?`
+                : '¿Confirmar equipo?'
         }
-        busy={activeMutation.isPending}
+        busy={activeMutation.isPending || activeMutation.isUncertain}
+        confirmLabel={action?.type === 'remove' ? 'Quitar integrante' : 'Confirmar'}
         onCancel={() => setAction(null)}
         onConfirm={confirmAction}
         error={<MutationError mutation={activeMutation} />}
@@ -220,7 +244,9 @@ export function TeamDetailPage() {
           ? 'Tu lugar quedará disponible mientras el equipo se está formando.'
           : action?.type === 'move'
             ? 'El integrante pasará al equipo seleccionado. El servidor intentará actualizar su acceso a los repositorios involucrados; revisá los estados de ambos equipos.'
-            : 'Se creará la entrega y se intentará generar el repositorio desde el template configurado.'}
+            : action?.type === 'remove'
+              ? 'El participante seguirá en la comisión. Se conservarán el equipo, sus entregas y evaluaciones. Se intentará quitar su acceso directo al repositorio de GitHub; revisá el estado de sincronización.'
+              : 'Se creará la entrega y se intentará generar el repositorio desde el template configurado.'}
       </ConfirmDialog>
     </Stack>
   );

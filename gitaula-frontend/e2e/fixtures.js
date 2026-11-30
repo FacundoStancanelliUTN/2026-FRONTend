@@ -45,6 +45,7 @@ export const project = {
   templateOwner: 'test-org',
   templateRepo: 'template',
   targetOrg: 'test-org',
+  githubOrganization: commission.githubOrganization,
   currentRole: 'TEACHER',
   teams: [forming],
 };
@@ -55,6 +56,8 @@ export const delivery = {
   projectId: 3,
   commissionId: 1,
   projectTitle: project.projectName,
+  commissionName: commission.commissionName,
+  githubOrganization: commission.githubOrganization,
   currentRole: 'TEACHER',
   allowLate: false,
   status: 'REVIEWING',

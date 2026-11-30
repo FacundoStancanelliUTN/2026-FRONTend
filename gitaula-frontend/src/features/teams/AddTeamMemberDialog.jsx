@@ -18,7 +18,10 @@ export function AddTeamMemberDialog({ team, onClose }) {
   const assigned = new Set(project.data?.teams.flatMap((item) => item.memberUserIds));
   const options =
     participants.data?.filter(
-      (participant) => participant.status === 'ACTIVE' && !assigned.has(participant.userId),
+      (participant) =>
+        participant.status === 'ACTIVE' &&
+        participant.role === 'STUDENT' &&
+        !assigned.has(participant.userId),
     ) ?? [];
   const errorQuery = [participants, project].find((query) => query.isError);
   const ready = participants.isSuccess && project.isSuccess && !errorQuery;
@@ -53,12 +56,12 @@ export function AddTeamMemberDialog({ team, onClose }) {
               `${participant.name ?? participant.githubLogin} (@${participant.githubLogin})`
             }
             isOptionEqualToValue={(a, b) => a.userId === b.userId}
-            noOptionsText="No hay participantes activos disponibles"
+            noOptionsText="No hay alumnos activos disponibles"
             renderInput={(params) => (
               <TextField
                 {...params}
                 label="Integrante"
-                helperText="Participantes activos de esta comisión sin equipo en el TP."
+                helperText="Alumnos activos de esta comisión sin equipo en el TP."
               />
             )}
           />

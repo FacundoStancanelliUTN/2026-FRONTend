@@ -487,7 +487,7 @@ test('creación incierta: reconciliar estado antes de permitir otro intento', as
   ).toHaveLength(1);
 });
 
-test('selector de integrantes conserva docentes activos admitidos por el contrato', async ({
+test('selector de integrantes excluye docentes y sólo permite alumnos activos disponibles', async ({
   context,
   page,
 }) => {
@@ -496,12 +496,15 @@ test('selector de integrantes conserva docentes activos admitidos por el contrat
   await page.getByRole('tab', { name: 'Equipos', exact: true }).click();
   await page.getByRole('button', { name: 'Crear equipo', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Crear equipo' });
-  await dialog.getByLabel('Nombre del equipo').fill('Equipo docente');
+  await dialog.getByLabel('Nombre del equipo').fill('Equipo de alumnos');
   await dialog.getByRole('combobox', { name: 'Integrantes' }).fill('docente');
-  await page.getByRole('option', { name: /docente-test.*Docente/ }).click();
+  await expect(page.getByRole('option', { name: /docente-test.*Docente/ })).toHaveCount(0);
+  await expect(page.getByText('No hay alumnos activos disponibles')).toBeVisible();
+  await dialog.getByRole('combobox', { name: 'Integrantes' }).fill('otro');
+  await page.getByRole('option', { name: /otro-test.*Alumno/ }).click();
   await dialog.getByRole('button', { name: 'Crear equipo', exact: true }).click();
   await expect(dialog).toBeHidden();
-  expect(state.calls.find((c) => c.path === '/projects/3/teams').body.memberUserIds).toEqual([7]);
+  expect(state.calls.find((c) => c.path === '/projects/3/teams').body.memberUserIds).toEqual([9]);
 });
 
 test('TP individual permite ocupar un equipo abierto que quedó vacío', async ({

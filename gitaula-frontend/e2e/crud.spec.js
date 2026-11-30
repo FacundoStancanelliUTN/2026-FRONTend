@@ -31,6 +31,13 @@ async function setup(context, options = {}) {
       state.project.teams = [];
       return reply(null, 204);
     }
+    if (/^\/teams\/2\/members\/\d+$/.test(path) && method === 'DELETE') {
+      const id = Number(path.split('/').at(-1));
+      state.project.teams[0].memberUserIds = state.project.teams[0].memberUserIds.filter(
+        (member) => member !== id,
+      );
+      return reply(null, 204);
+    }
     if (/^\/assignments\/\d+\/rubric$/.test(path)) {
       const assignment = state.assignments.find((a) => a.id === Number(path.split('/')[2]));
       assignment.rubric = method === 'DELETE' ? null : body;
@@ -188,4 +195,39 @@ test('alumno guarda borrador sin enviar a revisión y no ve bajas docentes', asy
   expect(state.delivery.submissionNote).toBe('Avance guardado');
   await page.reload();
   await expect(page.getByLabel('Comentario para el docente')).toHaveValue('Avance guardado');
+});
+
+test('equipo confirmado con repositorio listo muestra Acciones y permite quitar integrantes', async ({
+  context,
+  page,
+}) => {
+  const state = await setup(context, {
+    project: {
+      ...structuredClone(project),
+      teams: [
+        {
+          ...forming,
+          teamStatus: 'CONFIRMED',
+          deliveryId: 5,
+          repoProvisioningStatus: 'COMPLETO',
+          repoUrl: 'https://github.com/test-org/repo',
+        },
+      ],
+    },
+  });
+  await page.goto('/tps/3?seccion=equipos');
+  const row = page.getByRole('row').filter({ hasText: 'Equipo de prueba' });
+  const actions = row.getByRole('cell').nth(3);
+  await expect(actions.getByRole('button', { name: 'Editar equipo', exact: true })).toBeVisible();
+  await expect(actions.getByRole('button', { name: 'Eliminar equipo', exact: true })).toBeVisible();
+  await page.screenshot({ path: '/tmp/gitaula-equipo-acciones.png', fullPage: true });
+  await actions.getByRole('link', { name: 'Ver equipo e integrantes' }).click();
+  await page.getByRole('button', { name: 'Quitar a @alumno-test del equipo' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+  expect(state.project.teams[0].memberUserIds).toEqual([8]);
+  await page.getByRole('button', { name: 'Quitar a @alumno-test del equipo' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Quitar integrante' }).click();
+  await expect(page.getByText('El equipo todavía no tiene integrantes.')).toBeVisible();
+  expect(state.project.teams[0].teamStatus).toBe('CONFIRMED');
+  expect(state.project.teams[0].deliveryId).toBe(5);
 });

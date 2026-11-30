@@ -12,6 +12,9 @@ export function CommissionCard({ commission }) {
           <Typography color="text.secondary">
             {commission.commissionName} · {label(commission.term)} {commission.year}
           </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+            Organización: {commission.githubOrganization ?? 'Sin configurar'}
+          </Typography>
           <Button variant="outlined" component={Link} to={`/comisiones/${commission.commissionId}`}>
             Ver comisión
           </Button>

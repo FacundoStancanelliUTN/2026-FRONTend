@@ -18,6 +18,10 @@ import { EmptyState } from '../../shared/ui/EmptyState.jsx';
 import { StatusBadge } from '../../shared/ui/StatusBadge.jsx';
 import { MutationError } from '../../shared/ui/MutationError.jsx';
 import { RepositoryStatus } from './RepositoryStatus.jsx';
+import { teamsApi } from './api.js';
+import { invalidations } from '../../shared/api/queryKeys';
+import { DeleteResourceButton } from '../../shared/ui/DeleteResourceButton.jsx';
+import { EditTeamDialog } from './EditTeamDialog.jsx';
 export function TeamsTable({ teams, isTeacher, canJoin = false }) {
   return teams.length ? (
     <Stack spacing={1}>
@@ -56,6 +60,7 @@ export function TeamsTable({ teams, isTeacher, canJoin = false }) {
 }
 function TeamRow({ team, isTeacher, canJoin }) {
   const [confirmation, setConfirmation] = useState(false);
+  const [editing, setEditing] = useState(false);
   const confirm = useConfirmTeam(() => setConfirmation(false));
   const provision = useProvisionRepository();
   const join = useJoinTeam();
@@ -67,24 +72,6 @@ function TeamRow({ team, isTeacher, canJoin }) {
           <Typography variant="body2" color="text.secondary">
             {team.memberUserIds.length} integrantes
           </Typography>
-          {!canJoin && (
-            <Button
-              component={Link}
-              to={`/equipos/${team.teamId}`}
-              sx={{ alignSelf: 'flex-start' }}
-            >
-              Ver equipo e integrantes
-            </Button>
-          )}
-          {team.deliveryId && (
-            <Button
-              component={Link}
-              to={`/equipos/${team.teamId}/entregas`}
-              sx={{ alignSelf: 'flex-start' }}
-            >
-              Ver entregas
-            </Button>
-          )}
         </Stack>
       </TableCell>
       <TableCell>
@@ -95,8 +82,31 @@ function TeamRow({ team, isTeacher, canJoin }) {
       <TableCell>
         <RepositoryStatus team={team} />
       </TableCell>
-      <TableCell>
-        <Stack spacing={1}>
+      <TableCell sx={{ minWidth: 190 }}>
+        <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
+          {!canJoin && (
+            <Button
+              component={Link}
+              to={`/equipos/${team.teamId}`}
+              sx={{ alignSelf: 'flex-start' }}
+            >
+              Ver equipo e integrantes
+            </Button>
+          )}
+          {team.teamStatus === 'CONFIRMED' && !canJoin && (
+            <Button
+              component={Link}
+              to={`/equipos/${team.teamId}/entregas`}
+              sx={{ alignSelf: 'flex-start' }}
+            >
+              Ver entregas
+            </Button>
+          )}
+          {isTeacher && (
+            <Button variant="outlined" onClick={() => setEditing(true)}>
+              Editar equipo
+            </Button>
+          )}
           {isTeacher && team.teamStatus === 'FORMING' && (
             <Button
               onClick={() => setConfirmation(true)}
@@ -127,9 +137,21 @@ function TeamRow({ team, isTeacher, canJoin }) {
               {join.isPending ? 'Uniendo…' : 'Unirme'}
             </Button>
           )}
+          {isTeacher && (
+            <DeleteResourceButton
+              label="Eliminar equipo"
+              title={`¿Eliminar ${team.teamName}?`}
+              remove={() => teamsApi.remove(team.teamId)}
+              invalidate={invalidations.team}
+            >
+              Se eliminarán el equipo, sus integrantes, entregas y evaluaciones. Esta acción no se
+              puede deshacer. El repositorio de GitHub y sus permisos se conservarán.
+            </DeleteResourceButton>
+          )}
           <MutationError mutation={provision} />
           <MutationError mutation={join} />
         </Stack>
+        {editing && isTeacher && <EditTeamDialog team={team} onClose={() => setEditing(false)} />}
         <ConfirmDialog
           open={confirmation}
           title="¿Confirmar este equipo?"

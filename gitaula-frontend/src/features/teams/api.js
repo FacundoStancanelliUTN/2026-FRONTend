@@ -28,6 +28,8 @@ export const teamsApi = {
   join: (id) => businessHttp(`/teams/${parseId(id)}/members/me`, { method: 'PUT' }),
   addMember: (id, userId) =>
     businessHttp(`/teams/${parseId(id)}/members/${parseId(userId)}`, { method: 'PUT' }),
+  removeMember: (id, userId) =>
+    businessHttp(`/teams/${parseId(id)}/members/${parseId(userId)}`, { method: 'DELETE' }),
   leave: (id) => businessHttp(`/teams/${parseId(id)}/members/me`, { method: 'DELETE' }),
   confirm: (id) => businessHttp(`/teams/${parseId(id)}/confirmation`, { method: 'POST' }),
   provisionRepository: (id) => businessHttp(`/teams/${parseId(id)}/repository`, { method: 'POST' }),
