@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Alert, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Button, Link, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import { projectFormSchema } from './projectFormSchema';
 import { fieldProps } from '../../shared/lib/form.js';
 import { useUnsavedChanges } from '../../shared/ui/UnsavedChanges.jsx';
@@ -158,6 +159,36 @@ export function ProjectForm({ value, mutation, onDirtyChange, githubOrganization
         <TextField label="Owner del template" {...fieldProps(form, 'templateOwner')} />
       )}
       <TextField label="Repositorio template" {...fieldProps(form, 'templateRepo')} />
+      {!value && githubOrganization && (
+        <Alert severity="info">
+          <Stack spacing={1.5} sx={{ alignItems: 'flex-start' }}>
+            <Typography variant="body2">
+              Creá el repositorio en {githubOrganization}. Después, en Settings → General, activá
+              Template repository y asegurate de que la App de GitAula tenga acceso al repositorio.
+              Volvé a este formulario y completá su nombre en Repositorio template.
+            </Typography>
+            <Button
+              component="a"
+              href={`https://github.com/new?owner=${encodeURIComponent(githubOrganization)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="outlined"
+              endIcon={<OpenInNewIcon />}
+              sx={{ overflowWrap: 'anywhere' }}
+            >
+              Crear repositorio en {githubOrganization}
+            </Button>
+            <Link
+              href="https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-template-repository"
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="body2"
+            >
+              Guía para convertir el repositorio en template (GitHub)
+            </Link>
+          </Stack>
+        </Alert>
+      )}
       {!githubOrganization && (
         <TextField label="Organización destino" {...fieldProps(form, 'targetOrg')} />
       )}
