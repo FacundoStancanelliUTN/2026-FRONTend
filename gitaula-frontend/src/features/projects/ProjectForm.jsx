@@ -6,6 +6,7 @@ import { projectFormSchema } from './projectFormSchema';
 import { fieldProps } from '../../shared/lib/form.js';
 import { useUnsavedChanges } from '../../shared/ui/UnsavedChanges.jsx';
 import { MutationError } from '../../shared/ui/MutationError.jsx';
+import { calendarDate, shiftCalendarDate } from '../../shared/lib/domain';
 const valuesOf = (value, githubOrganization) => ({
   projectName: value?.projectName ?? '',
   description: value?.description ?? '',
@@ -35,6 +36,16 @@ export function ProjectForm({ value, mutation, onDirtyChange, githubOrganization
     if (value?.teamFormationDeadline && !values.teamFormationDeadline) {
       form.setError('teamFormationDeadline', {
         message: 'No se puede quitar una fecha ya guardada. Elegí otra fecha.',
+      });
+      return;
+    }
+    if (
+      values.teamFormationDeadline &&
+      value?.earliestAssignmentDueDate &&
+      values.teamFormationDeadline >= value.earliestAssignmentDueDate
+    ) {
+      form.setError('teamFormationDeadline', {
+        message: 'El límite de conformación de equipos debe ser anterior a todas las entregas.',
       });
       return;
     }
@@ -126,7 +137,16 @@ export function ProjectForm({ value, mutation, onDirtyChange, githubOrganization
         label="Fecha límite de equipos (UTC)"
         type="date"
         {...fieldProps(form, 'teamFormationDeadline')}
-        slotProps={{ inputLabel: { shrink: true } }}
+        helperText={
+          form.formState.errors.teamFormationDeadline?.message ||
+          (value?.earliestAssignmentDueDate
+            ? `Debe ser anterior al ${calendarDate(value.earliestAssignmentDueDate)} (UTC), primer vencimiento de entrega.`
+            : undefined)
+        }
+        slotProps={{
+          inputLabel: { shrink: true },
+          htmlInput: { max: shiftCalendarDate(value?.earliestAssignmentDueDate, -1) },
+        }}
       />
       <Typography variant="h2">GitHub</Typography>
       {githubOrganization ? (

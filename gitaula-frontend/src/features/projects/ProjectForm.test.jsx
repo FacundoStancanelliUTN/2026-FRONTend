@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ProjectForm } from './ProjectForm.jsx';
@@ -30,6 +30,40 @@ describe('Creación de TP sin entrega inicial', () => {
       type: 'GROUP',
     });
   });
+});
+
+it('impide mover el cierre de equipos al primer vencimiento de entrega o después', async () => {
+  const mutation = { mutate: vi.fn() };
+  render(
+    <ProjectForm
+      mutation={mutation}
+      githubOrganization="mi-universidad"
+      value={{
+        projectName: 'TP',
+        description: 'Consigna',
+        templateRepo: 'template',
+        teams: [],
+        teamFormationDeadline: '2026-12-30',
+        earliestAssignmentDueDate: '2027-01-01',
+      }}
+    />,
+  );
+  const date = screen.getByLabelText('Fecha límite de equipos (UTC)');
+  expect(date).toHaveAttribute('max', '2026-12-31');
+  for (const invalid of ['2027-01-01', '2027-01-02']) {
+    fireEvent.change(date, { target: { value: invalid } });
+    fireEvent.submit(date.closest('form'));
+    expect(
+      await screen.findByText(
+        'El límite de conformación de equipos debe ser anterior a todas las entregas.',
+      ),
+    ).toBeInTheDocument();
+    expect(mutation.mutate).not.toHaveBeenCalled();
+  }
+  fireEvent.change(date, { target: { value: '2026-12-31' } });
+  fireEvent.submit(date.closest('form'));
+  await waitFor(() => expect(mutation.mutate).toHaveBeenCalledOnce());
+  expect(mutation.mutate.mock.calls[0][0].teamFormationDeadline).toBe('2026-12-31');
 });
 
 it('muestra la organización de la comisión sin pedir owner ni destino al crear un TP', async () => {

@@ -95,6 +95,7 @@ export const projectSchema = z
     description: z.string().nullable(),
     dueDate: z.iso.date().nullable(),
     teamFormationDeadline: z.iso.date().nullable(),
+    earliestAssignmentDueDate: z.iso.date().nullable().optional(),
     templateOwner: z
       .string()
       .nullable()

@@ -21,7 +21,7 @@ import { invalidations } from '../../shared/api/queryKeys';
 import { useDomainMutation } from '../../shared/api/useDomainMutation';
 import { DeleteResourceButton } from '../../shared/ui/DeleteResourceButton.jsx';
 import { RubricForm } from './RubricPanel.jsx';
-import { calendarDate } from '../../shared/lib/domain';
+import { calendarDate, shiftCalendarDate } from '../../shared/lib/domain';
 import { PagePagination } from '../../shared/ui/PagePagination.jsx';
 import { SearchForm } from '../../shared/ui/SearchForm.jsx';
 import { usePagedSearch, useValidPage } from '../../shared/lib/usePagedSearch.js';
@@ -34,7 +34,12 @@ import { FormDialog } from '../../shared/ui/FormDialog.jsx';
 import { MutationError } from '../../shared/ui/MutationError.jsx';
 import { useUnsavedChanges } from '../../shared/ui/UnsavedChanges.jsx';
 
-export function AssignmentsPanel({ projectId, isTeacher, rubricsOnly = false }) {
+export function AssignmentsPanel({
+  projectId,
+  isTeacher,
+  teamFormationDeadline,
+  rubricsOnly = false,
+}) {
   const search = usePagedSearch(rubricsOnly ? 'rubricas' : 'entregas');
   const assignments = useAssignmentPage(projectId, search);
   useValidPage(assignments.data, search.page, search.setPage);
@@ -187,7 +192,10 @@ export function AssignmentsPanel({ projectId, isTeacher, rubricsOnly = false }) 
                         publish.isPending ||
                         publish.isUncertain ||
                         !assignment.rubric ||
-                        !assignment.dueDate
+                        !assignment.dueDate ||
+                        Boolean(
+                          teamFormationDeadline && assignment.dueDate <= teamFormationDeadline,
+                        )
                       }
                       onClick={() => publish.mutate(assignment.id)}
                       aria-label={`Publicar ${assignment.title}`}
@@ -210,6 +218,15 @@ export function AssignmentsPanel({ projectId, isTeacher, rubricsOnly = false }) 
               </Typography>
             )}
             <RubricSummary rubric={assignment.rubric} />
+            {isTeacher &&
+              teamFormationDeadline &&
+              assignment.dueDate &&
+              assignment.dueDate <= teamFormationDeadline && (
+                <Alert severity="warning">
+                  La fecha de entrega debe ser posterior al límite de conformación de equipos.
+                  Corregí la fecha desde Configurar entrega.
+                </Alert>
+              )}
             {rubricsOnly && isTeacher && assignment.published && (
               <Typography variant="body2" color="text.secondary">
                 Las entregas publicadas requieren una rúbrica. Podés editarla; las evaluaciones
@@ -265,6 +282,7 @@ export function AssignmentsPanel({ projectId, isTeacher, rubricsOnly = false }) 
             value={editing}
             current={assignments.data.content.find((a) => a.id === editing.id)}
             save={save}
+            teamFormationDeadline={teamFormationDeadline}
             onDirty={() => setDirty(true)}
           />
         )}
@@ -288,7 +306,7 @@ export function RubricSummary({ rubric }) {
   );
 }
 
-function AssignmentForm({ value, current, save, onDirty }) {
+export function AssignmentForm({ value, current, save, onDirty, teamFormationDeadline }) {
   const [title, setTitle] = useState(value.title ?? '');
   const [description, setDescription] = useState(value.description ?? '');
   const [dueDate, setDueDate] = useState(value.dueDate ?? '');
@@ -296,6 +314,7 @@ function AssignmentForm({ value, current, save, onDirty }) {
   const [name, setName] = useState(value.rubric?.name ?? '');
   const [criteria, setCriteria] = useState(value.rubric?.criteria ?? [{ name: '', maxScore: '' }]);
   const [validation, setValidation] = useState('');
+  const invalidDate = Boolean(dueDate && teamFormationDeadline && dueDate <= teamFormationDeadline);
   const changedRemotely =
     value.id &&
     JSON.stringify(current && { ...current, deliveries: [] }) !==
@@ -308,6 +327,7 @@ function AssignmentForm({ value, current, save, onDirty }) {
   }
   function submit(event) {
     event.preventDefault();
+    if (invalidDate) return;
     const hasRubric = name.trim() || criteria.some((c) => c.name.trim() || String(c.maxScore));
     const names = criteria.map((c) => c.name.trim());
     if (!title.trim() || !description.trim()) {
@@ -377,8 +397,19 @@ function AssignmentForm({ value, current, save, onDirty }) {
         type="date"
         required={Boolean(value.published)}
         value={dueDate}
+        error={invalidDate}
+        helperText={
+          invalidDate
+            ? 'La fecha de entrega debe ser posterior al límite de conformación de equipos.'
+            : teamFormationDeadline
+              ? `Debe ser posterior al ${calendarDate(teamFormationDeadline)} (UTC).`
+              : undefined
+        }
         onChange={(e) => setDueDate(e.target.value)}
-        slotProps={{ inputLabel: { shrink: true } }}
+        slotProps={{
+          inputLabel: { shrink: true },
+          htmlInput: { min: shiftCalendarDate(teamFormationDeadline, 1) },
+        }}
       />
       <FormControlLabel
         control={<Switch checked={allowLate} onChange={(e) => setAllowLate(e.target.checked)} />}
@@ -442,7 +473,7 @@ function AssignmentForm({ value, current, save, onDirty }) {
       <Button
         type="submit"
         variant="contained"
-        disabled={save.isPending || save.isUncertain || Boolean(changedRemotely)}
+        disabled={save.isPending || save.isUncertain || Boolean(changedRemotely) || invalidDate}
       >
         {save.isPending ? 'Guardando…' : value.published ? 'Guardar cambios' : 'Guardar borrador'}
       </Button>

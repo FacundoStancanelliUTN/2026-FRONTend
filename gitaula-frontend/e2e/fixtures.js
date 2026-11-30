@@ -290,7 +290,16 @@ export async function installApi(context, options = {}) {
     if (path === '/projects/3')
       return state.forbiddenProject
         ? reply({ message: 'No tenés acceso a este TP.' }, 403)
-        : reply(state.project);
+        : reply({
+            ...state.project,
+            earliestAssignmentDueDate:
+              state.role === 'TEACHER'
+                ? (state.assignments
+                    .filter((a) => a.dueDate)
+                    .map((a) => a.dueDate)
+                    .sort()[0] ?? null)
+                : null,
+          });
     const presentationsFor = (assignment) =>
       assignment.id === 1
         ? state.project.teams

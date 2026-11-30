@@ -30,6 +30,12 @@ export function calendarDate(value: string | null | undefined) {
     new Date(`${date}T00:00:00Z`),
   );
 }
+export function shiftCalendarDate(value: string | null | undefined, days: number) {
+  if (!value) return undefined;
+  const date = new Date(`${value}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
 export function dateTime(value: string | null | undefined) {
   if (!value) return 'Sin actividad registrada';
   // JDBC timestamps without offset represent UTC per backend configuration.

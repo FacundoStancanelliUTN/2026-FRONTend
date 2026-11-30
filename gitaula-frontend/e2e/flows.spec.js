@@ -50,7 +50,7 @@ test('docente: crear y editar TP, elegir integrante, confirmar equipo y reintent
   await page.getByLabel('Título', { exact: true }).fill('TP nuevo');
   await page.getByLabel('Descripción').fill('Descripción del TP nuevo');
   await expect(page.getByLabel('Fecha de entrega (UTC)', { exact: true })).toHaveCount(0);
-  await page.getByLabel('Fecha límite de equipos (UTC)', { exact: true }).fill('2026-12-21');
+  await page.getByLabel('Fecha límite de equipos (UTC)', { exact: true }).fill('2026-12-19');
   await expect(page.getByLabel('Owner del template')).toHaveCount(0);
   await page.getByLabel('Repositorio template').fill('template');
   await expect(page.getByLabel('Organización destino')).toHaveCount(0);

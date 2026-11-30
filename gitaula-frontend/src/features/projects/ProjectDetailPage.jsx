@@ -212,7 +212,11 @@ export function ProjectDetailPage() {
         aria-labelledby="project-tab-entregas"
         hidden={tab !== 'entregas'}
       >
-        <AssignmentsPanel projectId={projectId} isTeacher={isTeacher} />
+        <AssignmentsPanel
+          projectId={projectId}
+          isTeacher={isTeacher}
+          teamFormationDeadline={data.teamFormationDeadline}
+        />
       </section>
       <section
         role="tabpanel"
@@ -220,7 +224,12 @@ export function ProjectDetailPage() {
         aria-labelledby="project-tab-rubrica"
         hidden={tab !== 'rubrica'}
       >
-        <AssignmentsPanel projectId={projectId} isTeacher={isTeacher} rubricsOnly />
+        <AssignmentsPanel
+          projectId={projectId}
+          isTeacher={isTeacher}
+          teamFormationDeadline={data.teamFormationDeadline}
+          rubricsOnly
+        />
       </section>
       <FormDialog
         open={editing && isTeacher}
