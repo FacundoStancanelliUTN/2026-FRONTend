@@ -22,6 +22,8 @@ import { fieldProps } from '../../shared/lib/form.js';
 import { useUnsavedChanges } from '../../shared/ui/UnsavedChanges.jsx';
 import { MutationError } from '../../shared/ui/MutationError.jsx';
 import { OrganizationCreationNotice } from './OrganizationCreationNotice.jsx';
+const defaultInstallationUrl =
+  'https://github.com/apps/gitaula-grupo-12-dev/installations/select_target';
 const schema = z.object({
   subjectName: z.string().trim().min(2, 'Ingresá el nombre de la materia.'),
   subjectCode: z.string().trim().min(2, 'Ingresá el código.'),
@@ -41,7 +43,9 @@ const installationErrorSchema = z.object({
   code: z.literal('GITHUB_APP_NOT_INSTALLED'),
   installationUrl: z
     .string()
-    .regex(/^https:\/\/github\.com\/apps\/[A-Za-z0-9][A-Za-z0-9-]*\/installations\/new$/),
+    .regex(
+      /^https:\/\/github\.com\/apps\/[A-Za-z0-9][A-Za-z0-9-]*\/installations\/(?:new|select_target)$/,
+    ),
 });
 export function CommissionCreatePage() {
   const navigate = useNavigate();
@@ -67,6 +71,10 @@ export function CommissionCreatePage() {
   });
   useUnsavedChanges(form.formState.isDirty && !create.isSuccess);
   const installationError = installationErrorSchema.safeParse(create.error?.details);
+  const installationUrl =
+    create.isError && installationError.success
+      ? installationError.data.installationUrl
+      : defaultInstallationUrl;
   return (
     <>
       <PageHeader eyebrow="NUEVA COMISIÓN" title="Creá un espacio para tu cursada">
@@ -103,9 +111,27 @@ export function CommissionCreatePage() {
           <OrganizationCreationNotice />
           <Alert severity="info">
             <AlertTitle>Instalación de GitAula obligatoria</AlertTitle>
-            Debés instalar GitAula en la organización antes de crear la comisión. Si aún no lo
-            hiciste, un propietario debe instalarla y aprobar los permisos solicitados. Iniciar
-            sesión con GitHub no instala la app en la organización.
+            <Stack spacing={1.5} sx={{ alignItems: 'flex-start' }}>
+              <Typography variant="body2">
+                Debés instalar GitAula en la organización antes de crear la comisión. Si aún no lo
+                hiciste, un propietario debe instalarla y aprobar los permisos solicitados. Iniciar
+                sesión con GitHub no instala la app en la organización.
+              </Typography>
+              <Button
+                component="a"
+                href={installationUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="outlined"
+                endIcon={<OpenInNewIcon />}
+              >
+                Instalar GitAula en GitHub
+              </Button>
+              <Typography variant="body2">
+                Elegí la organización de tu cursada. Después de instalar la app, volvé a esta
+                pestaña para crear la comisión. Tus datos se conservan.
+              </Typography>
+            </Stack>
           </Alert>
           <TextField
             label="Organización de GitHub"
@@ -124,16 +150,6 @@ export function CommissionCreatePage() {
                 En GitHub, elegí la organización que querés vincular. Después de instalar la app,
                 volvé a esta pestaña y reintentá crear la comisión. Tus datos se conservan.
               </Typography>
-              <Button
-                component="a"
-                href={installationError.data.installationUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                variant="outlined"
-                endIcon={<OpenInNewIcon />}
-              >
-                Instalar GitAula en GitHub
-              </Button>
             </Stack>
           )}
           <Button

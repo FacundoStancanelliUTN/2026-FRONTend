@@ -27,6 +27,13 @@ describe('CommissionCreatePage', () => {
     expect(screen.queryByLabelText(/creator/i)).not.toBeInTheDocument();
     expect(screen.getByText('Instalación de GitAula obligatoria')).toBeInTheDocument();
     expect(screen.getByText(/Iniciar sesión con GitHub no instala la app/)).toBeInTheDocument();
+    const installation = screen.getByRole('link', { name: 'Instalar GitAula en GitHub' });
+    expect(installation).toHaveAttribute(
+      'href',
+      'https://github.com/apps/gitaula-grupo-12-dev/installations/select_target',
+    );
+    expect(installation).toHaveAttribute('target', '_blank');
+    expect(installation).toHaveAttribute('rel', 'noopener noreferrer');
     await user.click(screen.getByRole('button', { name: /crear comisión/i }));
     expect(await screen.findByText('Ingresá el nombre de la materia.')).toBeInTheDocument();
     expect(screen.getByText('Ingresá el código.')).toBeInTheDocument();
@@ -93,9 +100,10 @@ it('ofrece instalar la app correcta sin perder datos y permite reintentar', asyn
   await userEvent.click(screen.getByRole('button', { name: 'Crear comisión' }));
   await waitFor(() => expect(commissionsApi.create).toHaveBeenCalledTimes(2));
   await waitFor(() =>
-    expect(
-      screen.queryByRole('link', { name: 'Instalar GitAula en GitHub' }),
-    ).not.toBeInTheDocument(),
+    expect(screen.getByRole('link', { name: 'Instalar GitAula en GitHub' })).toHaveAttribute(
+      'href',
+      'https://github.com/apps/gitaula-grupo-12-dev/installations/select_target',
+    ),
   );
 });
 
@@ -110,13 +118,17 @@ it.each([
     code: 'FORBIDDEN',
     installationUrl: 'https://github.com/apps/gitaula/installations/new',
   },
-])('no muestra enlaces inseguros ni propone instalar ante errores ajenos: %j', async (details) => {
-  commissionsApi.create.mockRejectedValue(
-    new ApiError(details.status, 'No se pudo crear la comisión.', details),
-  );
-  await fillCommission('mi-universidad');
-  expect(await screen.findByText('No se pudo crear la comisión.')).toBeInTheDocument();
-  expect(
-    screen.queryByRole('link', { name: 'Instalar GitAula en GitHub' }),
-  ).not.toBeInTheDocument();
-});
+])(
+  'conserva el enlace de instalación conocido ante errores con enlaces inválidos o ajenos: %j',
+  async (details) => {
+    commissionsApi.create.mockRejectedValue(
+      new ApiError(details.status, 'No se pudo crear la comisión.', details),
+    );
+    await fillCommission('mi-universidad');
+    expect(await screen.findByText('No se pudo crear la comisión.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Instalar GitAula en GitHub' })).toHaveAttribute(
+      'href',
+      'https://github.com/apps/gitaula-grupo-12-dev/installations/select_target',
+    );
+  },
+);
