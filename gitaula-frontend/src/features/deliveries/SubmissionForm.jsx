@@ -3,11 +3,20 @@ import { Button, Paper, Stack, TextField, Typography } from '@mui/material';
 import { MutationError } from '../../shared/ui/MutationError.jsx';
 import { useUnsavedChanges } from '../../shared/ui/UnsavedChanges.jsx';
 
-export function SubmissionForm({ delivery, mutation }) {
+export function SubmissionForm({ delivery, mutation, draftMutation }) {
   const [url, setUrl] = useState(delivery.submissionUrl ?? '');
   const [note, setNote] = useState(delivery.submissionNote ?? '');
   const [dirty, setDirty] = useState(false);
-  const clearDirty = useUnsavedChanges(dirty && !mutation.isSuccess);
+  const clearDirty = useUnsavedChanges(dirty);
+  const saved = () => {
+    setDirty(false);
+    clearDirty();
+  };
+  const busy =
+    mutation.isPending ||
+    mutation.isUncertain ||
+    draftMutation?.isPending ||
+    draftMutation?.isUncertain;
   return (
     <Paper variant="outlined" sx={{ p: 2.5 }}>
       <Stack
@@ -16,14 +25,14 @@ export function SubmissionForm({ delivery, mutation }) {
         onChange={() => setDirty(true)}
         onSubmit={(event) => {
           event.preventDefault();
-          if (!mutation.isPending && !mutation.isUncertain)
+          if (!busy && delivery.allowedActions.includes('SUBMITTED'))
             mutation.mutate(
               {
                 status: 'SUBMITTED',
                 submissionUrl: url.trim() || null,
                 submissionNote: note.trim() || null,
               },
-              { onSuccess: clearDirty },
+              { onSuccess: saved },
             );
         }}
       >
@@ -50,11 +59,30 @@ export function SubmissionForm({ delivery, mutation }) {
           slotProps={{ htmlInput: { maxLength: 10000 } }}
         />
         <MutationError mutation={mutation} />
+        {draftMutation && (
+          <>
+            <MutationError mutation={draftMutation} />
+            <Button
+              type="button"
+              variant="outlined"
+              disabled={busy}
+              onClick={(event) => {
+                if (!event.currentTarget.form.reportValidity()) return;
+                draftMutation.mutate(
+                  { submissionUrl: url.trim() || null, submissionNote: note.trim() || null },
+                  { onSuccess: saved },
+                );
+              }}
+            >
+              {draftMutation.isPending ? 'Guardando…' : 'Guardar borrador'}
+            </Button>
+          </>
+        )}
         <Button
           type="submit"
           variant="contained"
           sx={{ alignSelf: 'flex-start' }}
-          disabled={mutation.isPending || mutation.isUncertain}
+          disabled={busy || !delivery.allowedActions.includes('SUBMITTED')}
         >
           {mutation.isPending
             ? 'Enviando…'

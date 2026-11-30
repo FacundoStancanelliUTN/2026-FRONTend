@@ -32,6 +32,10 @@ const assignmentSchema = z.object({
 const queryParams = ({ page = 0, size = 10, q = '' } = {}) =>
   new URLSearchParams({ page: String(page), size: String(size), q });
 export const assignmentsApi = {
+  remove: (id) => businessHttp(`/assignments/${parseId(id)}`, { method: 'DELETE' }),
+  saveRubric: (id, body) =>
+    businessHttp(`/assignments/${parseId(id)}/rubric`, { method: 'PUT', body }),
+  removeRubric: (id) => businessHttp(`/assignments/${parseId(id)}/rubric`, { method: 'DELETE' }),
   search: async (projectId, filters, teamId, options) =>
     parseContract(
       pageSchema(assignmentSchema),

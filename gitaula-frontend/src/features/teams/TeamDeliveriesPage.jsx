@@ -13,6 +13,10 @@ import { EmptyState } from '../../shared/ui/EmptyState.jsx';
 import { QueryWarning } from '../../shared/ui/QueryWarning.jsx';
 import { StatusBadge } from '../../shared/ui/StatusBadge.jsx';
 import { calendarDate } from '../../shared/lib/domain';
+import { deliveriesApi } from '../deliveries/api.js';
+import { invalidations } from '../../shared/api/queryKeys';
+import { useDomainMutation } from '../../shared/api/useDomainMutation';
+import { MutationError } from '../../shared/ui/MutationError.jsx';
 
 export function TeamDeliveriesPage() {
   const { teamId } = useParams();
@@ -32,6 +36,11 @@ export function TeamDeliveriesPage() {
 }
 
 function TeamDeliveryList({ team }) {
+  const create = useDomainMutation(
+    (assignmentId) => deliveriesApi.create(team.teamId, assignmentId),
+    invalidations.team,
+    'Presentación creada.',
+  );
   const search = usePagedSearch();
   const assignments = useAssignmentPage(team.projectId, search, team.teamId);
   useValidPage(assignments.data, search.page, search.setPage);
@@ -43,6 +52,7 @@ function TeamDeliveryList({ team }) {
   return (
     <Stack spacing={3}>
       <QueryWarning query={assignments} />
+      <MutationError mutation={create} />
       <SearchForm query={search.q} label="Buscar entrega del equipo" onSearch={search.search} />
       {!published.length && (
         <EmptyState title="Todavía no hay entregas publicadas">
@@ -99,6 +109,15 @@ function TeamDeliveryList({ team }) {
                     {action}
                   </Button>
                 </>
+              ) : isTeacher && team.teamStatus === 'CONFIRMED' ? (
+                <Button
+                  variant="contained"
+                  disabled={create.isPending || create.isUncertain}
+                  onClick={() => create.mutate(assignment.id)}
+                  aria-label={`Crear presentación: ${assignment.title}`}
+                >
+                  Crear presentación
+                </Button>
               ) : (
                 <Alert severity="info">
                   La presentación de esta entrega se habilita al confirmar el equipo.

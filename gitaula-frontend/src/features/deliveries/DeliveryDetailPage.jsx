@@ -1,5 +1,8 @@
 import { QueryWarning } from '../../shared/ui/QueryWarning.jsx';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { deliveriesApi } from './api.js';
+import { invalidations } from '../../shared/api/queryKeys';
+import { DeleteResourceButton } from '../../shared/ui/DeleteResourceButton.jsx';
 import {
   Alert,
   Button,
@@ -10,7 +13,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { useDelivery, useSubmitDelivery, useEvaluateDelivery } from './hooks.js';
+import { useDelivery, useSubmitDelivery, useEvaluateDelivery, useSaveSubmission } from './hooks.js';
 import { EvaluationForm } from './EvaluationForm.jsx';
 import { ErrorState } from '../../shared/ui/ErrorState.jsx';
 import { LoadingState } from '../../shared/ui/LoadingState.jsx';
@@ -41,9 +44,11 @@ const eventTitle = (event) =>
   actions[event.type] ??
   (event.title.startsWith('Estado: ') ? `Estado: ${label(event.title.slice(8))}` : event.title);
 export function DeliveryDetailPage() {
+  const navigate = useNavigate();
   const { deliveryId, teamId: routeTeamId } = useParams();
   const delivery = useDelivery(deliveryId);
   const change = useSubmitDelivery(deliveryId);
+  const draft = useSaveSubmission(deliveryId);
   const evaluate = useEvaluateDelivery(deliveryId);
   const [tab, setTab] = useSectionNavigation(['evaluacion', 'actividad', 'metricas']);
   if (delivery.isPending) return <LoadingState />;
@@ -61,7 +66,24 @@ export function DeliveryDetailPage() {
       <PageHeader
         eyebrow="ENTREGA"
         title={data.assignmentTitle ?? data.projectTitle}
-        actions={<StatusBadge value={data.status} />}
+        actions={
+          <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+            <StatusBadge value={data.status} />
+            {data.currentRole === 'TEACHER' && (
+              <DeleteResourceButton
+                label="Eliminar presentación"
+                title="¿Eliminar la presentación del equipo?"
+                remove={() => deliveriesApi.remove(deliveryId)}
+                invalidate={invalidations.delivery}
+                onSuccess={() => navigate(`/equipos/${data.teamId}/entregas`)}
+              >
+                Se eliminarán la presentación, su actividad y su evaluación. La consigna y el
+                repositorio se conservarán. Podrás crear una nueva presentación desde las entregas
+                del equipo.
+              </DeleteResourceButton>
+            )}
+          </Stack>
+        }
       >
         {data.assignmentTitle && `${data.projectTitle} · `}Entrega: {calendarDate(data.dueDate)}{' '}
         (UTC) · Última actividad: {dateTime(data.lastActivityAt)}
@@ -143,8 +165,8 @@ export function DeliveryDetailPage() {
           </Stack>
         </Paper>
       )}
-      {data.allowedActions.includes('SUBMITTED') && (
-        <SubmissionForm key={data.id} delivery={data} mutation={change} />
+      {(data.allowedActions.includes('SUBMITTED') || data.canEditSubmission) && (
+        <SubmissionForm key={data.id} delivery={data} mutation={change} draftMutation={draft} />
       )}
       <SectionTabs
         label="Secciones de la entrega"

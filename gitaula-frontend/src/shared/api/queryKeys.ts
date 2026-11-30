@@ -39,6 +39,13 @@ export const keys = {
 };
 export const invalidations = {
   commissions: [['commissions']],
+  commission: [
+    ['commissions'],
+    ['commission'],
+    ['dashboard'],
+    ['academic-projects'],
+    ['commission-projects'],
+  ],
   participant: [
     ['commissions'],
     ['commission'],
@@ -54,6 +61,9 @@ export const invalidations = {
     ['academic-deliveries'],
   ],
   project: [
+    ['team'],
+    ['notifications'],
+    ['repository'],
     ['projects'],
     ['project'],
     ['assignments'],
@@ -86,6 +96,7 @@ export const invalidations = {
   ],
   rubric: [['rubric'], ['assignments'], ['delivery']],
   delivery: [
+    ['team'],
     ['assignments'],
     ['delivery'],
     ['project'],

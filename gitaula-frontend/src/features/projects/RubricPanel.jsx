@@ -62,7 +62,7 @@ export function RubricPanel({ projectId, isTeacher }) {
     </Stack>
   );
 }
-function RubricForm({ value, save, onDirty }) {
+export function RubricForm({ value, save, onDirty }) {
   const [snapshot, setSnapshot] = useState(() => JSON.stringify(value));
   const [name, setName] = useState(value?.name ?? '');
   const [criteria, setCriteria] = useState(value?.criteria ?? [{ name: '', maxScore: '' }]);

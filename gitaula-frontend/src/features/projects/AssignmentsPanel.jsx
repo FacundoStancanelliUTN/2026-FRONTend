@@ -11,7 +11,16 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { useAssignmentPage, useSaveAssignment, usePublishAssignment } from './assignments.js';
+import {
+  useAssignmentPage,
+  useSaveAssignment,
+  usePublishAssignment,
+  assignmentsApi,
+} from './assignments.js';
+import { invalidations } from '../../shared/api/queryKeys';
+import { useDomainMutation } from '../../shared/api/useDomainMutation';
+import { DeleteResourceButton } from '../../shared/ui/DeleteResourceButton.jsx';
+import { RubricForm } from './RubricPanel.jsx';
 import { calendarDate } from '../../shared/lib/domain';
 import { PagePagination } from '../../shared/ui/PagePagination.jsx';
 import { SearchForm } from '../../shared/ui/SearchForm.jsx';
@@ -31,6 +40,17 @@ export function AssignmentsPanel({ projectId, isTeacher, rubricsOnly = false }) 
   useValidPage(assignments.data, search.page, search.setPage);
   const [editing, setEditing] = useState(null);
   const [dirty, setDirty] = useState(false);
+  const [rubricEditing, setRubricEditing] = useState(null);
+  const [rubricDirty, setRubricDirty] = useState(false);
+  const saveRubric = useDomainMutation(
+    (body) => assignmentsApi.saveRubric(rubricEditing.id, body),
+    invalidations.rubric,
+    'Rúbrica guardada.',
+    () => {
+      setRubricDirty(false);
+      setRubricEditing(null);
+    },
+  );
   const save = useSaveAssignment(projectId, () => {
     markSaved();
     if (!editing?.id) search.search('');
@@ -115,13 +135,51 @@ export function AssignmentsPanel({ projectId, isTeacher, rubricsOnly = false }) 
               </Stack>
               {isTeacher && (
                 <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
-                  <Button
-                    variant="outlined"
-                    onClick={() => edit(assignment)}
-                    aria-label={`Configurar ${assignment.title}`}
-                  >
-                    Configurar entrega
-                  </Button>
+                  {rubricsOnly ? (
+                    <>
+                      <Button
+                        variant="outlined"
+                        onClick={() => {
+                          saveRubric.reset();
+                          setRubricDirty(false);
+                          setRubricEditing(assignment);
+                        }}
+                        aria-label={`${assignment.rubric ? 'Editar' : 'Crear'} rúbrica de ${assignment.title}`}
+                      >
+                        {assignment.rubric ? 'Editar rúbrica' : 'Crear rúbrica'}
+                      </Button>
+                      {assignment.rubric && !assignment.published && (
+                        <DeleteResourceButton
+                          label="Eliminar rúbrica"
+                          title={`¿Eliminar la rúbrica de ${assignment.title}?`}
+                          remove={() => assignmentsApi.removeRubric(assignment.id)}
+                          invalidate={invalidations.rubric}
+                        >
+                          Se quitarán los criterios y puntajes del borrador. Podrás configurar una
+                          nueva rúbrica antes de publicar.
+                        </DeleteResourceButton>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <Button
+                        variant="outlined"
+                        onClick={() => edit(assignment)}
+                        aria-label={`Configurar ${assignment.title}`}
+                      >
+                        Configurar entrega
+                      </Button>
+                      <DeleteResourceButton
+                        label="Eliminar entrega"
+                        title={`¿Eliminar ${assignment.title}?`}
+                        remove={() => assignmentsApi.remove(assignment.id)}
+                        invalidate={invalidations.assignment}
+                      >
+                        Se eliminarán la consigna, su rúbrica y las presentaciones, actividades y
+                        evaluaciones de todos los equipos. Esta acción no se puede deshacer.
+                      </DeleteResourceButton>
+                    </>
+                  )}
                   {!assignment.published && (
                     <Button
                       variant="contained"
@@ -152,6 +210,12 @@ export function AssignmentsPanel({ projectId, isTeacher, rubricsOnly = false }) 
               </Typography>
             )}
             <RubricSummary rubric={assignment.rubric} />
+            {rubricsOnly && isTeacher && assignment.published && (
+              <Typography variant="body2" color="text.secondary">
+                Las entregas publicadas requieren una rúbrica. Podés editarla; las evaluaciones
+                guardadas conservan sus criterios originales.
+              </Typography>
+            )}
             {!assignment.published && (!assignment.rubric || !assignment.dueDate) && (
               <Alert severity="info">
                 Completá la fecha y la rúbrica para publicar esta entrega.
@@ -173,6 +237,21 @@ export function AssignmentsPanel({ projectId, isTeacher, rubricsOnly = false }) 
         label={rubricsOnly ? 'Paginación de rúbricas del TP' : 'Paginación de entregas del TP'}
       />
       <MutationError mutation={publish} />
+      <FormDialog
+        open={Boolean(rubricEditing)}
+        title={`${rubricEditing?.rubric ? 'Editar' : 'Crear'} rúbrica`}
+        dirty={rubricDirty}
+        busy={saveRubric.isPending}
+        onClose={() => setRubricEditing(null)}
+      >
+        {rubricEditing && (
+          <RubricForm
+            value={assignments.data.content.find((a) => a.id === rubricEditing.id)?.rubric ?? null}
+            save={saveRubric}
+            onDirty={() => setRubricDirty(true)}
+          />
+        )}
+      </FormDialog>
       <FormDialog
         open={Boolean(editing)}
         title={editing?.id ? 'Configurar entrega' : 'Nueva entrega'}

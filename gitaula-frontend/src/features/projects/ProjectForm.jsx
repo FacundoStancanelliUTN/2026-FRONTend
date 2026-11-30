@@ -47,10 +47,9 @@ export function ProjectForm({ value, mutation, onDirtyChange, githubOrganization
       });
       return;
     }
-    const { projectName, ...editable } = values;
     mutation.mutate(
       {
-        ...(value ? editable : { ...editable, projectName }),
+        ...values,
         teamFormationDeadline: values.teamFormationDeadline || null,
       },
       { onSuccess: clearDirty },
@@ -84,16 +83,7 @@ export function ProjectForm({ value, mutation, onDirtyChange, githubOrganization
         </Alert>
       )}
       <Typography variant="h2">Información</Typography>
-      <TextField
-        label="Título"
-        {...fieldProps(form, 'projectName')}
-        slotProps={{ input: { readOnly: Boolean(value) } }}
-        helperText={
-          value
-            ? 'El título se conserva. Podés editar la descripción y la configuración.'
-            : form.formState.errors.projectName?.message
-        }
-      />
+      <TextField label="Título" {...fieldProps(form, 'projectName')} />
       <TextField label="Descripción" multiline minRows={3} {...fieldProps(form, 'description')} />
       <Typography variant="h2">Fechas y equipos</Typography>
       <Alert severity="info">

@@ -16,6 +16,12 @@ export const useSubmitDelivery = (id) =>
     invalidations.delivery,
     'Estado de revisión actualizado.',
   );
+export const useSaveSubmission = (id) =>
+  useDomainMutation(
+    (body) => deliveriesApi.saveSubmission(id, body),
+    invalidations.delivery,
+    'Borrador de presentación guardado.',
+  );
 export const useEvaluateDelivery = (id) =>
   useDomainMutation(
     (body) => deliveriesApi.evaluate(id, body),

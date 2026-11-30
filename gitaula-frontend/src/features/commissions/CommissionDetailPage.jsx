@@ -1,4 +1,6 @@
 import { QueryWarning } from '../../shared/ui/QueryWarning.jsx';
+import { useState } from 'react';
+import { EditCommissionDialog } from './EditCommissionDialog.jsx';
 import { Link, useParams } from 'react-router-dom';
 import { Button, List, ListItem, ListItemText, Paper, Stack, Typography } from '@mui/material';
 import { useCommission } from './hooks.js';
@@ -16,6 +18,7 @@ import { SectionTabs } from '../../shared/ui/SectionTabs.jsx';
 import { useSectionNavigation } from '../../shared/lib/useSectionNavigation.js';
 import { label } from '../../shared/lib/domain';
 export function CommissionDetailPage() {
+  const [editing, setEditing] = useState(false);
   const { commissionId } = useParams();
   const commission = useCommission(commissionId);
   const search = usePagedSearch('tps');
@@ -35,13 +38,18 @@ export function CommissionDetailPage() {
         title={data.commissionName}
         actions={
           isTeacher && (
-            <Button
-              variant="contained"
-              component={Link}
-              to={`/comisiones/${commissionId}/tps/nuevo`}
-            >
-              Crear TP
-            </Button>
+            <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
+              <Button variant="outlined" onClick={() => setEditing(true)}>
+                Editar comisión
+              </Button>
+              <Button
+                variant="contained"
+                component={Link}
+                to={`/comisiones/${commissionId}/tps/nuevo`}
+              >
+                Crear TP
+              </Button>
+            </Stack>
           )
         }
       >
@@ -50,6 +58,9 @@ export function CommissionDetailPage() {
           <Typography color="text.secondary">GitHub: {data.githubOrganization}</Typography>
         )}
       </PageHeader>
+      {editing && isTeacher && (
+        <EditCommissionDialog commission={data} onClose={() => setEditing(false)} />
+      )}
       <SectionTabs
         label="Secciones de la comisión"
         id="commission"

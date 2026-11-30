@@ -1,6 +1,9 @@
 import { QueryWarning } from '../../shared/ui/QueryWarning.jsx';
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
+import { projectsApi } from './api.js';
+import { invalidations } from '../../shared/api/queryKeys';
+import { DeleteResourceButton } from '../../shared/ui/DeleteResourceButton.jsx';
 import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
 import { useProject, useUpdateProject } from './hooks.js';
 import { ProjectForm } from './ProjectForm.jsx';
@@ -19,6 +22,7 @@ import { useSectionNavigation } from '../../shared/lib/useSectionNavigation.js';
 import { calendarDate, label } from '../../shared/lib/domain';
 export function ProjectDetailPage() {
   const { projectId } = useParams();
+  const navigate = useNavigate();
   const user = useCurrentUser();
   const project = useProject(projectId);
   const [editing, setEditing] = useState(false);
@@ -50,16 +54,28 @@ export function ProjectDetailPage() {
         title={data.projectName}
         actions={
           isTeacher && (
-            <Button
-              variant="outlined"
-              onClick={() => {
-                update.reset();
-                setDirty(false);
-                setEditing(true);
-              }}
-            >
-              Editar TP
-            </Button>
+            <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
+              <Button
+                variant="outlined"
+                onClick={() => {
+                  update.reset();
+                  setDirty(false);
+                  setEditing(true);
+                }}
+              >
+                Editar TP
+              </Button>
+              <DeleteResourceButton
+                label="Eliminar TP"
+                title={`¿Eliminar ${data.projectName}?`}
+                remove={() => projectsApi.remove(projectId)}
+                invalidate={invalidations.project}
+                onSuccess={() => navigate(`/comisiones/${data.commissionId}`)}
+              >
+                Se eliminarán el trabajo práctico, sus equipos, entregas, rúbricas y evaluaciones.
+                Esta acción no se puede deshacer. Los repositorios de GitHub se conservarán.
+              </DeleteResourceButton>
+            </Stack>
           )
         }
       >

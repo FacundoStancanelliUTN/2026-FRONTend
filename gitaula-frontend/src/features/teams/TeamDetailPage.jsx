@@ -18,11 +18,16 @@ import { PageHeader } from '../../shared/ui/PageHeader.jsx';
 import { StatusBadge } from '../../shared/ui/StatusBadge.jsx';
 import { MutationError } from '../../shared/ui/MutationError.jsx';
 import { calendarDate } from '../../shared/lib/domain';
+import { teamsApi } from './api.js';
+import { invalidations } from '../../shared/api/queryKeys';
+import { DeleteResourceButton } from '../../shared/ui/DeleteResourceButton.jsx';
+import { EditTeamDialog } from './EditTeamDialog.jsx';
 export function TeamDetailPage() {
   const { teamId } = useParams();
   const navigate = useNavigate();
   const [action, setAction] = useState(null);
   const [addingMember, setAddingMember] = useState(false);
+  const [editing, setEditing] = useState(false);
   const team = useTeam(teamId);
   const leave = useLeaveTeam(teamId, () => navigate(`/tps/${team.data.projectId}?seccion=equipos`));
   const confirm = useConfirmTeam(() => setAction(null));
@@ -46,11 +51,35 @@ export function TeamDetailPage() {
       <PageHeader
         eyebrow="EQUIPO"
         title={data.teamName}
-        actions={<StatusBadge value={data.teamStatus} />}
+        actions={
+          <Stack direction="row" sx={{ gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+            <StatusBadge value={data.teamStatus} />
+            {data.currentRole === 'TEACHER' && (
+              <>
+                <Button variant="outlined" onClick={() => setEditing(true)}>
+                  Editar equipo
+                </Button>
+                <DeleteResourceButton
+                  label="Eliminar equipo"
+                  title={`¿Eliminar ${data.teamName}?`}
+                  remove={() => teamsApi.remove(teamId)}
+                  invalidate={invalidations.team}
+                  onSuccess={() => navigate(`/tps/${data.projectId}?seccion=equipos`)}
+                >
+                  Se eliminarán el equipo, sus integrantes, entregas y evaluaciones. Esta acción no
+                  se puede deshacer. El repositorio de GitHub y sus permisos se conservarán.
+                </DeleteResourceButton>
+              </>
+            )}
+          </Stack>
+        }
       >
         Límite de equipos: {calendarDate(data.deadline)} (UTC)
       </PageHeader>
-      {(data.canConfirm || data.deliveryId) && (
+      {editing && data.currentRole === 'TEACHER' && (
+        <EditTeamDialog team={data} onClose={() => setEditing(false)} />
+      )}
+      {(data.canConfirm || data.teamStatus === 'CONFIRMED') && (
         <Paper variant="outlined" sx={{ p: 2.5 }}>
           <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
             <Typography variant="h2">
@@ -74,7 +103,7 @@ export function TeamDetailPage() {
                 Confirmar equipo
               </Button>
             )}
-            {data.deliveryId && (
+            {data.teamStatus === 'CONFIRMED' && (
               <Button variant="contained" component={Link} to={`/equipos/${data.teamId}/entregas`}>
                 Ver entregas
               </Button>

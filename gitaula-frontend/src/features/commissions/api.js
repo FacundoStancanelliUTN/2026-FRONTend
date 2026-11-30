@@ -9,6 +9,7 @@ import {
   roleSchema,
 } from '../../shared/api/contracts';
 export const commissionsApi = {
+  update: (id, body) => businessHttp(`/commissions/${parseId(id)}`, { method: 'PATCH', body }),
   list: async (userId, { page = 0, size = 10, q = '', role } = {}, options) =>
     parseContract(
       pageSchema(commissionSchema).extend({ availableRoles: z.array(roleSchema) }),

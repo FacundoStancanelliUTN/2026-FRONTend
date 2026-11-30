@@ -34,9 +34,12 @@ describe('CommissionDetailPage', () => {
   it('does not show teaching actions to a student', () => {
     renderDetail('STUDENT');
     expect(screen.queryByRole('link', { name: /crear tp/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Editar comisión' })).not.toBeInTheDocument();
   });
   it('shows teaching actions to a teacher', () => {
     renderDetail('TEACHER');
     expect(screen.getByRole('link', { name: /crear tp/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Editar comisión' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Eliminar comisión' })).not.toBeInTheDocument();
   });
 });

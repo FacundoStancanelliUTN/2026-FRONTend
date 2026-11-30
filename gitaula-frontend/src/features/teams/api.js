@@ -19,6 +19,8 @@ const detail = teamSchema.extend({
   otherTeams: z.array(z.object({ teamId: idSchema, teamName: z.string() })),
 });
 export const teamsApi = {
+  update: (id, body) => businessHttp(`/teams/${parseId(id)}`, { method: 'PATCH', body }),
+  remove: (id) => businessHttp(`/teams/${parseId(id)}`, { method: 'DELETE' }),
   get: async (id, options) =>
     parseContract(detail, await businessHttp(`/teams/${parseId(id)}`, options)),
   create: (id, team) =>

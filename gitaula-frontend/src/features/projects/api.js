@@ -7,6 +7,7 @@ import {
   projectSummarySchema,
 } from '../../shared/api/contracts';
 export const projectsApi = {
+  remove: (id) => businessHttp(`/projects/${parseId(id)}`, { method: 'DELETE' }),
   list: async (id, options) =>
     parseContract(
       z.array(projectSummarySchema),

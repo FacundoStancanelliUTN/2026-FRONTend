@@ -148,6 +148,7 @@ export const deliverySchema = z
     evaluation: evaluationSchema.nullable(),
     rubric: rubricSchema.nullable(),
     allowedActions: z.array(z.enum(['SUBMITTED', 'REVIEWING'])),
+    canEditSubmission: z.boolean().optional().default(false),
     allowedResolutions: z.array(z.enum(['APPROVED', 'CHANGES_REQUESTED'])),
     activity: z.array(
       z.object({
