@@ -33,7 +33,7 @@ export function ProjectCreatePage() {
         La confirmación de un equipo intentará crear su repositorio desde el template.
       </PageHeader>
       <Paper variant="outlined" sx={{ p: 3, maxWidth: 760 }}>
-        <ProjectForm mutation={create} />
+        <ProjectForm mutation={create} githubOrganization={commission.data.githubOrganization} />
       </Paper>
     </>
   );

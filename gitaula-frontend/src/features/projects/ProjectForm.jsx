@@ -6,23 +6,26 @@ import { projectFormSchema } from './projectFormSchema';
 import { fieldProps } from '../../shared/lib/form.js';
 import { useUnsavedChanges } from '../../shared/ui/UnsavedChanges.jsx';
 import { MutationError } from '../../shared/ui/MutationError.jsx';
-const valuesOf = (value) => ({
+const valuesOf = (value, githubOrganization) => ({
   projectName: value?.projectName ?? '',
   description: value?.description ?? '',
-  templateOwner: value?.templateOwner ?? '',
+  templateOwner: value?.templateOwner ?? githubOrganization ?? '',
   templateRepo: value?.templateRepo ?? '',
-  targetOrg: value?.targetOrg ?? '',
+  targetOrg: githubOrganization ?? value?.targetOrg ?? '',
   teamFormationMode: value?.teamFormationMode ?? 'MANUAL_TEACHER',
   teamFormationDeadline: value?.teamFormationDeadline ?? '',
   type: value?.type ?? 'GROUP',
 });
-export function ProjectForm({ value, mutation, onDirtyChange }) {
+export function ProjectForm({ value, mutation, onDirtyChange, githubOrganization }) {
   const form = useForm({
     resolver: zodResolver(projectFormSchema),
-    defaultValues: valuesOf(value),
+    defaultValues: valuesOf(value, githubOrganization),
   });
-  const [snapshot, setSnapshot] = useState(() => JSON.stringify(valuesOf(value)));
-  const remoteChanged = Boolean(value) && snapshot !== JSON.stringify(valuesOf(value));
+  const [snapshot, setSnapshot] = useState(() =>
+    JSON.stringify(valuesOf(value, githubOrganization)),
+  );
+  const remoteChanged =
+    Boolean(value) && snapshot !== JSON.stringify(valuesOf(value, githubOrganization));
   const clearDirty = useUnsavedChanges(form.formState.isDirty && !mutation.isSuccess);
   const dirty = form.formState.isDirty;
   // The containing dialog reads dirtiness from a native event callback, without resetting form data on refetch.
@@ -67,8 +70,8 @@ export function ProjectForm({ value, mutation, onDirtyChange }) {
           action={
             <Button
               onClick={() => {
-                form.reset(valuesOf(value));
-                setSnapshot(JSON.stringify(valuesOf(value)));
+                form.reset(valuesOf(value, githubOrganization));
+                setSnapshot(JSON.stringify(valuesOf(value, githubOrganization)));
                 onDirtyChange?.(false);
               }}
             >
@@ -136,7 +139,16 @@ export function ProjectForm({ value, mutation, onDirtyChange }) {
       <Typography variant="h2">GitHub</Typography>
       <TextField label="Owner del template" {...fieldProps(form, 'templateOwner')} />
       <TextField label="Repositorio template" {...fieldProps(form, 'templateRepo')} />
-      <TextField label="Organización destino" {...fieldProps(form, 'targetOrg')} />
+      <TextField
+        label="Organización destino"
+        {...fieldProps(form, 'targetOrg')}
+        slotProps={{ input: { readOnly: Boolean(githubOrganization) } }}
+        helperText={
+          githubOrganization
+            ? 'Se usa la organización de GitHub conectada a la comisión.'
+            : form.formState.errors.targetOrg?.message
+        }
+      />
       <MutationError mutation={mutation} />
       <Button
         type="submit"

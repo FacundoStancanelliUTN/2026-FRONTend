@@ -53,7 +53,8 @@ test('docente: crear y editar TP, elegir integrante, confirmar equipo y reintent
   await page.getByLabel('Fecha límite de equipos (UTC)', { exact: true }).fill('2026-12-21');
   await page.getByLabel('Owner del template').fill('test-org');
   await page.getByLabel('Repositorio template').fill('template');
-  await page.getByLabel('Organización destino').fill('test-org');
+  await expect(page.getByLabel('Organización destino')).toHaveValue('test-org');
+  await expect(page.getByLabel('Organización destino')).not.toBeEditable();
   await page.getByRole('button', { name: 'Guardar TP' }).click();
   await expect(page).toHaveURL(/\/tps\/3$/);
   expect(
@@ -323,6 +324,7 @@ test('comisión: alta con período anual e identidad de sesión', async ({ conte
   await page.goto('/comisiones/nueva');
   await page.getByLabel('Nombre de la materia').fill('Algoritmos');
   await page.getByLabel('Código de materia').fill('ALG');
+  await page.getByLabel('Organización de GitHub').fill('test-org');
   await page.getByLabel('Comisión', { exact: true }).fill('Comisión nueva');
   await page.getByLabel('Año', { exact: true }).fill('2027');
   await page.getByRole('combobox', { name: 'Período' }).click();
@@ -332,7 +334,13 @@ test('comisión: alta con período anual e identidad de sesión', async ({ conte
   await expect(page.getByText('Algoritmos', { exact: true })).toBeVisible();
   expect(
     state.calls.find((c) => c.path === '/commissions' && c.method === 'POST').body,
-  ).toMatchObject({ creatorUserId: 7, subjectName: 'Algoritmos', year: 2027, term: 'ANNUAL' });
+  ).toMatchObject({
+    creatorUserId: 7,
+    subjectName: 'Algoritmos',
+    year: 2027,
+    term: 'ANNUAL',
+    githubOrganization: 'test-org',
+  });
 });
 
 test('docente: puntajes, devolución y aprobación se guardan en una sola operación', async ({
@@ -508,4 +516,35 @@ test('TP individual permite ocupar un equipo abierto que quedó vacío', async (
   await page.getByRole('button', { name: 'Unirme', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Ver equipo e integrantes' })).toBeVisible();
   expect(state.project.teams[0].memberUserIds).toEqual([8]);
+});
+
+test('comisión: un rechazo de la organización conserva el formulario y permite corregirlo', async ({
+  context,
+  page,
+}) => {
+  await installApi(context);
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await context.route('**/commissions', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    return route.fulfill({
+      status: 403,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        message:
+          'Debés ser propietario de esa organización en GitHub para conectarla a una comisión',
+      }),
+    });
+  });
+  await page.goto('/comisiones/nueva');
+  await page.getByLabel('Nombre de la materia').fill('Algoritmos');
+  await page.getByLabel('Código de materia').fill('ALG');
+  await page.getByLabel('Comisión', { exact: true }).fill('Comisión nueva');
+  await page.getByLabel('Organización de GitHub').fill('otra-universidad');
+  await page.getByRole('button', { name: 'Crear comisión', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Debés ser propietario');
+  await expect(page.getByLabel('Organización de GitHub')).toHaveValue('otra-universidad');
+  await expect(page.getByRole('button', { name: 'Crear comisión', exact: true })).toBeEnabled();
+  await expect(page).toHaveURL(/\/comisiones\/nueva$/);
+  expect(pageErrors).toEqual([]);
 });

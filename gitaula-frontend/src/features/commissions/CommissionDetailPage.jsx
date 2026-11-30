@@ -1,6 +1,6 @@
 import { QueryWarning } from '../../shared/ui/QueryWarning.jsx';
 import { Link, useParams } from 'react-router-dom';
-import { Button, List, ListItem, ListItemText, Paper, Stack } from '@mui/material';
+import { Button, List, ListItem, ListItemText, Paper, Stack, Typography } from '@mui/material';
 import { useCommission } from './hooks.js';
 import { useCommissionProjects } from '../projects/hooks.js';
 import { ParticipantsPanel } from './ParticipantsPanel.jsx';
@@ -46,6 +46,9 @@ export function CommissionDetailPage() {
         }
       >
         {label(data.term)} {data.year} · <StatusBadge value={data.role} />
+        {data.githubOrganization && (
+          <Typography color="text.secondary">GitHub: {data.githubOrganization}</Typography>
+        )}
       </PageHeader>
       <SectionTabs
         label="Secciones de la comisión"

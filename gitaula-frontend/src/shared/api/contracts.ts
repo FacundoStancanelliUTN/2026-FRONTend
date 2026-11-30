@@ -59,6 +59,7 @@ export const commissionSchema = z
     term: z.enum(['FIRST_TERM', 'SECOND_TERM', 'ANNUAL']),
     year: z.number().int(),
     role: roleSchema,
+    githubOrganization: z.string().nullable().optional(),
   })
   .passthrough();
 export const participantSchema = z

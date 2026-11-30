@@ -17,6 +17,14 @@ const schema = z.object({
   commissionName: z.string().trim().min(1, 'Ingresá el nombre de la comisión.'),
   year: z.coerce.number().int().min(2020, 'Ingresá un año válido.').max(2100),
   term: z.enum(['FIRST_TERM', 'SECOND_TERM', 'ANNUAL']),
+  githubOrganization: z
+    .string()
+    .trim()
+    .min(1, 'Ingresá la organización de GitHub.')
+    .regex(
+      /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/,
+      'Ingresá sólo el nombre de la organización, sin URL.',
+    ),
 });
 export function CommissionCreatePage() {
   const navigate = useNavigate();
@@ -29,6 +37,7 @@ export function CommissionCreatePage() {
       subjectName: '',
       subjectCode: '',
       commissionName: '',
+      githubOrganization: '',
       year: new Date().getFullYear(),
       term: 'FIRST_TERM',
     },
@@ -73,6 +82,16 @@ export function CommissionCreatePage() {
             <MenuItem value="SECOND_TERM">Segundo cuatrimestre</MenuItem>
             <MenuItem value="ANNUAL">Anual</MenuItem>
           </TextField>
+          <TextField
+            label="Organización de GitHub"
+            {...fieldProps(form, 'githubOrganization')}
+            placeholder="mi-universidad"
+            autoComplete="off"
+            helperText={
+              form.formState.errors.githubOrganization?.message ||
+              'Ingresá el nombre, sin URL. Debés ser propietario de la organización y tener instalada la App de GitAula.'
+            }
+          />
           <MutationError mutation={create} />
           <Button
             type="submit"

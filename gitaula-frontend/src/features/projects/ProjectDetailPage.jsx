@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom';
 import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
 import { useProject, useUpdateProject } from './hooks.js';
 import { ProjectForm } from './ProjectForm.jsx';
+import { useCommission } from '../commissions/hooks.js';
 import { AssignmentsPanel } from './AssignmentsPanel.jsx';
 import { TeamsTable } from '../teams/TeamsTable.jsx';
 import { CreateTeamDialog } from '../teams/CreateTeamDialog.jsx';
@@ -21,6 +22,7 @@ export function ProjectDetailPage() {
   const user = useCurrentUser();
   const project = useProject(projectId);
   const [editing, setEditing] = useState(false);
+  const commission = useCommission(editing ? project.data?.commissionId : null);
   const [dirty, setDirty] = useState(false);
   const [creating, setCreating] = useState(false);
   const [tab, setTab] = useSectionNavigation(['resumen', 'equipos', 'entregas', 'rubrica']);
@@ -211,9 +213,20 @@ export function ProjectDetailPage() {
         busy={update.isPending}
         onClose={() => setEditing(false)}
       >
-        {editing && isTeacher && (
-          <ProjectForm value={data} mutation={update} onDirtyChange={setDirty} />
-        )}
+        {editing &&
+          isTeacher &&
+          (commission.isPending && data.commissionId ? (
+            <LoadingState />
+          ) : commission.isError ? (
+            <ErrorState error={commission.error} retry={commission.refetch} />
+          ) : (
+            <ProjectForm
+              value={data}
+              mutation={update}
+              onDirtyChange={setDirty}
+              githubOrganization={commission.data?.githubOrganization}
+            />
+          ))}
       </FormDialog>
       {creating && canCreate && (
         <CreateTeamDialog project={data} open onClose={() => setCreating(false)} />

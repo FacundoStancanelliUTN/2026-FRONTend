@@ -3,6 +3,7 @@ export const user = { userId: 7, githubLogin: 'docente-test' };
 export const commission = {
   commissionId: 1,
   commissionName: 'Comisión 12',
+  githubOrganization: 'test-org',
   subjectName: 'Diseño de Sistemas',
   term: 'SECOND_TERM',
   year: 2026,
