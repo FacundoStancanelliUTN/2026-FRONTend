@@ -16,7 +16,12 @@ export const sessionSchema = z.object({
   userId: idSchema,
   githubLogin: z.string().trim().min(1),
   name: z.string().nullable().optional(),
+  email: z.string().nullable().optional(),
   avatarUrl: z.string().nullable().optional(),
+  /** Rol de cuenta elegido al ingresar; la sesión sólo opera con ese rol. */
+  role: roleSchema,
+  /** false en el primer ingreso con ese rol: hay que completar el registro. */
+  registered: z.boolean(),
 });
 export type SessionUser = z.output<typeof sessionSchema>;
 export function normalizeSession(value: unknown): SessionUser {

@@ -14,5 +14,14 @@ export const authApi = {
     }),
   logout: () =>
     http('/auth/logout', { method: 'POST', sessionRequest: true, suppressUnauthorized: true }),
-  loginUrl: () => apiUrl('/auth/github/login'),
+  register: async ({ name, email }) =>
+    normalizeSession(
+      await http('/auth/register', {
+        method: 'POST',
+        body: { name, email: email || null },
+        sessionRequest: true,
+        suppressUnauthorized: true,
+      }),
+    ),
+  loginUrl: (role) => `${apiUrl('/auth/github/login')}?role=${encodeURIComponent(role)}`,
 };

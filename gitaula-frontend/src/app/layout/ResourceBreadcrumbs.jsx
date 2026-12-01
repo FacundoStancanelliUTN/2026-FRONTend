@@ -1,5 +1,4 @@
-import { useWorkView } from '../../features/work-view/WorkViewProvider';
-import { Alert, Box, Breadcrumbs, Button, Link as MuiLink, Stack, Typography } from '@mui/material';
+import { Box, Breadcrumbs, Button, Link as MuiLink, Stack, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { Link, useLocation, useMatch } from 'react-router-dom';
 import { useProject } from '../../features/projects/hooks.js';
@@ -9,7 +8,6 @@ import { useDelivery } from '../../features/deliveries/hooks.js';
 const accessibleData = (query) =>
   [403, 404].includes(query.error?.status) ? undefined : query.data;
 export function ResourceBreadcrumbs() {
-  const view = useWorkView();
   const { pathname } = useLocation();
   const commissionMatch = useMatch('/comisiones/:commissionId/*');
   const createProject = useMatch('/comisiones/:commissionId/tps/nuevo');
@@ -106,12 +104,6 @@ export function ResourceBreadcrumbs() {
           ),
         )}
       </Breadcrumbs>
-      {commission && view && commission.role !== view.role && (
-        <Alert severity="info">
-          En esta comisión participás como {commission.role === 'TEACHER' ? 'docente' : 'alumno'}.
-          Las acciones disponibles corresponden a ese rol.
-        </Alert>
-      )}
     </Stack>
   );
 }

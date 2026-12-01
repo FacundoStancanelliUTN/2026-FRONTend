@@ -13,6 +13,7 @@ import { TeamsTable } from '../teams/TeamsTable.jsx';
 import { CreateTeamDialog } from '../teams/CreateTeamDialog.jsx';
 import { FormDialog } from '../../shared/ui/FormDialog.jsx';
 import { ErrorState } from '../../shared/ui/ErrorState.jsx';
+import { PageErrorState } from '../../shared/ui/PageErrorState.jsx';
 import { LoadingState } from '../../shared/ui/LoadingState.jsx';
 import { PageHeader } from '../../shared/ui/PageHeader.jsx';
 import { useCurrentUser } from '../auth/useCurrentUser.js';
@@ -36,7 +37,7 @@ export function ProjectDetailPage() {
   });
   if (project.isPending) return <LoadingState />;
   if (project.isError && (!project.data || [403, 404].includes(project.error.status)))
-    return <ErrorState error={project.error} retry={project.refetch} />;
+    return <PageErrorState error={project.error} retry={project.refetch} />;
   const data = project.data;
   const isTeacher = data.currentRole === 'TEACHER';
   const ownTeam = data.teams.find((team) => team.memberUserIds.includes(user?.userId));

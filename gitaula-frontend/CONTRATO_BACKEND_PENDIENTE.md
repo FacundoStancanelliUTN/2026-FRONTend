@@ -78,8 +78,12 @@ actualizan actividad/estados y sólo son consultables para repos autorizados.
   de todas las participaciones activas del usuario, independientes de `q` y página.
 - `GET /api/dashboard` admite el mismo filtro opcional y cada entrega incluye
   `role`. Mantiene los controles de visibilidad de equipos propios para alumnos.
-- La vista es una preferencia de interfaz por identidad, sin rol global ni cambios
-  en la autorización de los recursos. Al abrir una URL directa manda el rol real.
+- **Rol de sesión** (V11): `GET /api/auth/github/login?role=TEACHER|STUDENT` es
+  obligatorio y el JWT lleva ese rol. `GET /api/auth/me` agrega `role`,
+  `registered`, `name` y `email`. `POST /api/auth/register {name, email?}` registra
+  el rol en `usuario_roles`. Sin registro, los recursos de negocio responden 403.
+  Con sesión, el parámetro `role` de los listados se ignora: manda el de la sesión,
+  y una comisión donde se participa con el otro rol responde 403.
 - El frontend y backend deben actualizarse juntos por el resumen de roles y el
   campo agregado al dashboard.
 

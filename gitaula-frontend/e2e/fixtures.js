@@ -111,8 +111,16 @@ export async function installApi(context, options = {}) {
     failEnrollment: false,
     delayMutation: 0,
     exchangeCount: 0,
+    registered: true,
     ...options,
   };
+  const session = () => ({
+    ...user,
+    userId: state.role === 'STUDENT' ? 8 : 7,
+    name: state.registration?.name ?? user.name,
+    role: state.role,
+    registered: state.registered,
+  });
   state.commission.role = state.role;
   state.project.currentRole = state.role;
   state.delivery.currentRole = state.role;
@@ -142,21 +150,28 @@ export async function installApi(context, options = {}) {
     if (path === '/api/auth/me') {
       if (state.meFail) return route.abort('failed');
       return reply(
-        state.authenticated
-          ? { ...user, userId: state.role === 'STUDENT' ? 8 : 7 }
-          : { message: 'Sesión vencida' },
+        state.authenticated ? session() : { message: 'Sesión vencida' },
         state.authenticated ? 200 : 401,
       );
     }
-    if (path === '/api/auth/github/login')
+    if (path === '/api/auth/github/login') {
+      state.loginRole = url.searchParams.get('role');
+      if (state.loginRole) state.role = state.loginRole;
       return route.fulfill({
         status: 302,
         headers: { location: '/auth/callback?loginCode=one-time-test' },
       });
+    }
+    if (path === '/api/auth/register' && method === 'POST') {
+      if (!state.authenticated) return reply({ message: 'Sesión vencida' }, 401);
+      state.registered = true;
+      state.registration = body;
+      return reply(session());
+    }
     if (path === '/api/auth/exchange') {
       state.exchangeCount++;
       state.authenticated = true;
-      return reply({ user });
+      return reply({ user: session() });
     }
     if (path === '/api/auth/logout') {
       if (state.logoutFail) return route.abort('failed');
@@ -164,6 +179,7 @@ export async function installApi(context, options = {}) {
       return reply(null, 204);
     }
     if (!state.authenticated) return reply({ message: 'Sesión vencida' }, 401);
+    if (!state.registered) return reply({ message: 'Completá tu registro para continuar.' }, 403);
     if (method !== 'GET' && state.mutationGate) await state.mutationGate;
     if (method !== 'GET' && state.delayMutation)
       await new Promise((r) => setTimeout(r, state.delayMutation));

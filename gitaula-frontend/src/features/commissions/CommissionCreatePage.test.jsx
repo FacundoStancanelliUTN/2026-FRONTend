@@ -9,9 +9,25 @@ import { ApiError } from '../../shared/api/http.js';
 vi.mock('./api.js', () => ({ commissionsApi: { create: vi.fn() } }));
 
 vi.mock('../auth/useCurrentUser.js', () => ({ useCurrentUser: () => ({ userId: 1 }) }));
+const view = vi.hoisted(() => ({ role: 'TEACHER' }));
+vi.mock('../work-view/WorkViewProvider', () => ({ useWorkView: () => view }));
 
 beforeEach(() => {
   vi.mocked(commissionsApi.create).mockReset();
+  view.role = 'TEACHER';
+});
+
+it('una sesión de alumno no puede abrir el formulario de creación', () => {
+  view.role = 'STUDENT';
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <CommissionCreatePage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(screen.getByRole('heading', { name: 'No encontramos esta página' })).toBeInTheDocument();
+  expect(screen.queryByLabelText('Nombre de la materia')).not.toBeInTheDocument();
 });
 
 describe('CommissionCreatePage', () => {

@@ -8,6 +8,7 @@ import { useCommissionProjects } from '../projects/hooks.js';
 import { ParticipantsPanel } from './ParticipantsPanel.jsx';
 import { EmptyState } from '../../shared/ui/EmptyState.jsx';
 import { ErrorState } from '../../shared/ui/ErrorState.jsx';
+import { PageErrorState } from '../../shared/ui/PageErrorState.jsx';
 import { LoadingState } from '../../shared/ui/LoadingState.jsx';
 import { PagePagination } from '../../shared/ui/PagePagination.jsx';
 import { SearchForm } from '../../shared/ui/SearchForm.jsx';
@@ -27,7 +28,7 @@ export function CommissionDetailPage() {
   const [tab, setTab] = useSectionNavigation(['trabajos', 'participantes']);
   if (commission.isPending) return <LoadingState />;
   if (commission.isError && (!commission.data || [403, 404].includes(commission.error.status)))
-    return <ErrorState error={commission.error} retry={commission.refetch} />;
+    return <PageErrorState error={commission.error} retry={commission.refetch} />;
   const data = commission.data;
   const isTeacher = data.role === 'TEACHER';
   return (
