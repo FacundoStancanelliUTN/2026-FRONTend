@@ -6,11 +6,6 @@ import { SessionLayout } from '../layout/SessionLayout.jsx';
 const LoginPage = lazy(() =>
   import('../../features/auth/LoginPage.jsx').then((module) => ({ default: module.LoginPage })),
 );
-const RegisterPage = lazy(() =>
-  import('../../features/auth/RegisterPage.jsx').then((module) => ({
-    default: module.RegisterPage,
-  })),
-);
 const AuthCallbackPage = lazy(() =>
   import('../../features/auth/AuthCallbackPage.jsx').then((module) => ({
     default: module.AuthCallbackPage,
@@ -94,7 +89,6 @@ export default function App() {
     <Routes>
       <Route path="/login" element={page(LoginPage)} />
       <Route path="/auth/callback" element={page(AuthCallbackPage)} />
-      <Route path="/registro" element={page(RegisterPage)} />
       <Route element={<SessionLayout />}>
         <Route index element={page(HomePage)} />
         <Route element={<RequireSession />}>

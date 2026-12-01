@@ -112,14 +112,12 @@ con acceso al listado completo. La migración backend V7 añade índices para la
 consultas paginadas; las respuestas de las dos listas cambiaron a un objeto con
 contenido y totales, por lo que ambos proyectos deben actualizarse juntos.
 
-Al ingresar se elige el rol: **alumno** o **docente** (`/login`). El primer
-ingreso con un rol pasa por `/registro` (nombre y email opcional); hasta
-completarlo no se puede entrar a la aplicación. Una cuenta puede registrarse con
-ambos roles (por ejemplo, un ayudante de cátedra), pero cada sesión queda fija en
-uno: la cabecera lo muestra y no se puede cambiar sin cerrar sesión. El backend
-sólo autoriza comisiones donde la cuenta participa con el rol de la sesión. Las
-notificaciones son generales de la cuenta. El código está en
-`src/features/auth/` y `src/features/work-view/`.
+La cabecera permite elegir vista Docente o Alumno. Inicio y Mis comisiones
+consultan datos filtrados por ese rol en el servidor; la selección se mantiene
+al navegar. Al cargar se elige Docente si tiene comisiones docentes activas y
+Alumno en los demás casos. El selector no cambia los permisos por comisión.
+Las notificaciones son generales de la cuenta. El código está en
+`src/features/work-view/`.
 
 El servidor decide permisos. El cliente consume `currentRole`, `allowedActions`
 y los flags del equipo, y restringe visualmente las acciones. Un 403 muestra

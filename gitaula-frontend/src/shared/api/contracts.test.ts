@@ -26,14 +26,10 @@ describe('contratos de identidad y navegación', () => {
     expect(() => parseId(value)).toThrow();
   });
   it('normaliza sólo las variantes de identidad documentadas', () => {
-    const session = { githubLogin: 'octo', role: 'TEACHER', registered: true };
-    expect(normalizeSession({ ...session, id: 7 }).userId).toBe(7);
-    expect(normalizeSession({ ...session, userId: '7' }).userId).toBe(7);
-    expect(normalizeSession({ ...session, userId: 7, role: 'ALUMNO' }).role).toBe('STUDENT');
-    expect(() => normalizeSession(session)).toThrow();
-    expect(() => normalizeSession({ ...session, userId: '', id: 7 })).toThrow();
-    // Sesiones sin rol de cuenta (anteriores al registro por rol) no son válidas.
-    expect(() => normalizeSession({ userId: 7, githubLogin: 'octo', registered: true })).toThrow();
+    expect(normalizeSession({ id: 7, githubLogin: 'octo' }).userId).toBe(7);
+    expect(normalizeSession({ userId: '7', githubLogin: 'octo' }).userId).toBe(7);
+    expect(() => normalizeSession({ githubLogin: 'octo' })).toThrow();
+    expect(() => normalizeSession({ userId: '', id: 7, githubLogin: 'octo' })).toThrow();
   });
   it.each([
     'https://externo.test',

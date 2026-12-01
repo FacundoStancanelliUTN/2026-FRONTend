@@ -105,7 +105,7 @@ for (const [size, width, height, colorScheme] of [
     }
     state.authenticated = false;
     await page.goto('/login');
-    await expect(page.getByRole('button', { name: 'Ingresar como docente' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Ingresar con GitHub' })).toBeVisible();
     await page.screenshot({
       path: `verification/screenshots/${size}-login.png`,
       fullPage: true,

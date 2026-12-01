@@ -1,3 +1,4 @@
+import { WorkViewSelector } from '../../features/work-view/WorkViewSelector.jsx';
 import { useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -7,7 +8,6 @@ import {
   Badge,
   Box,
   Button,
-  Chip,
   Divider,
   IconButton,
   Menu,
@@ -22,7 +22,6 @@ import { useAuth } from '../../features/auth/AuthProvider';
 import { useDiscardBeforeAction } from '../../shared/ui/UnsavedChanges.jsx';
 import { useUnreadNotifications } from '../../features/notifications/hooks.js';
 import { useAppearance } from '../../theme/AppThemeProvider.jsx';
-import { asRole, roleLabel } from '../../features/auth/roles.js';
 export function Header({ onOpenNavigation }) {
   const { user, logout, logoutError, status, error, refresh } = useAuth();
   const appearance = useAppearance();
@@ -81,13 +80,7 @@ export function Header({ onOpenNavigation }) {
           </Box>
         </Typography>
         <Box sx={{ flex: 1 }} />
-        <Chip
-          label={roleLabel(user?.role)}
-          color={user?.role === 'TEACHER' ? 'primary' : 'default'}
-          variant="outlined"
-          aria-label={`Sesión ${asRole(user?.role)}`}
-          sx={{ mx: { xs: 0.25, sm: 1 } }}
-        />
+        <WorkViewSelector />
         <Tooltip title={notificationDescription}>
           <IconButton
             component={Link}
@@ -147,11 +140,8 @@ export function Header({ onOpenNavigation }) {
           open={Boolean(anchor)}
           onClose={() => setAnchor(null)}
         >
-          <Box sx={{ px: 2, py: 1, maxWidth: 280 }}>
+          <Box sx={{ px: 2, py: 1 }}>
             <Typography variant="body2">@{user?.githubLogin}</Typography>
-            <Typography variant="caption" color="text.secondary">
-              Ingresaste {asRole(user?.role)}. Para usar otro rol, cerrá sesión y volvé a ingresar.
-            </Typography>
           </Box>
           <Divider />
           {appearance &&

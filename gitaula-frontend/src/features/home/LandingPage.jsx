@@ -40,10 +40,7 @@ const features = [
   },
 ];
 const steps = [
-  [
-    'Elegí tu rol',
-    'Ingresá con GitHub como alumno o como docente. La primera vez completás un registro corto.',
-  ],
+  ['Ingresá con GitHub', 'Usá tu cuenta de GitHub. No hace falta crear otra contraseña.'],
   ['Sumate a tu comisión', 'Los docentes crean la comisión y suman a los alumnos.'],
   ['Trabajá y entregá', 'Cada equipo trabaja en su repositorio y marca la entrega para revisión.'],
 ];
@@ -76,17 +73,9 @@ export function LandingPage() {
                 variant="contained"
                 size="large"
                 startIcon={<GitHubIcon />}
-                onClick={() => startGithubLogin('STUDENT')}
+                onClick={() => startGithubLogin()}
               >
-                Ingresar como alumno
-              </Button>
-              <Button
-                variant="outlined"
-                size="large"
-                startIcon={<GitHubIcon />}
-                onClick={() => startGithubLogin('TEACHER')}
-              >
-                Ingresar como docente
+                Ingresar con GitHub
               </Button>
               <Button variant="text" size="large" href="#como-funciona">
                 Cómo funciona

@@ -22,7 +22,6 @@ import { fieldProps } from '../../shared/lib/form.js';
 import { useUnsavedChanges } from '../../shared/ui/UnsavedChanges.jsx';
 import { MutationError } from '../../shared/ui/MutationError.jsx';
 import { OrganizationCreationNotice } from './OrganizationCreationNotice.jsx';
-import { NotFoundContent } from '../../shared/ui/NotFoundContent.jsx';
 const defaultInstallationUrl =
   'https://github.com/apps/gitaula-grupo-12-dev/installations/select_target';
 const schema = z.object({
@@ -66,6 +65,7 @@ export function CommissionCreatePage() {
   });
   const create = useCreateCommission(() => {
     markSaved();
+    view?.setRole('TEACHER');
     form.reset(form.getValues());
     navigate('/comisiones');
   });
@@ -75,8 +75,6 @@ export function CommissionCreatePage() {
     create.isError && installationError.success
       ? installationError.data.installationUrl
       : defaultInstallationUrl;
-  // Sólo una sesión docente puede crear comisiones; el backend también lo exige.
-  if (view?.role !== 'TEACHER') return <NotFoundContent />;
   return (
     <>
       <PageHeader eyebrow="NUEVA COMISIÓN" title="Creá un espacio para tu cursada">

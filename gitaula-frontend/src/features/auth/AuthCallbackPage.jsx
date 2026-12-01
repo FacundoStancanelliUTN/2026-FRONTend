@@ -21,11 +21,7 @@ export function AuthCallbackPage() {
       .then(async (user) => {
         if (!active) return;
         await establish(user);
-        if (!active) return;
-        const returnPath = takeReturnPath();
-        // Primer ingreso con este rol: completar el registro antes de entrar.
-        if (user.registered) navigate(returnPath, { replace: true });
-        else navigate('/registro', { replace: true, state: { from: returnPath } });
+        if (active) navigate(takeReturnPath(), { replace: true });
       })
       .catch((error) => {
         if (active) setError(error);

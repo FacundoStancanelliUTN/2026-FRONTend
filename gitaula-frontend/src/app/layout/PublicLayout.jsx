@@ -3,10 +3,9 @@ import GitHubIcon from '@mui/icons-material/GitHub';
 import { Link } from 'react-router-dom';
 import { authApi } from '../../features/auth/api.js';
 import { saveReturnPath } from '../../features/auth/oauth';
-/** Inicia el login de GitHub con el rol de cuenta elegido (STUDENT o TEACHER). */
-export function startGithubLogin(role, returnPath = '/') {
+export function startGithubLogin(returnPath = '/') {
   saveReturnPath(returnPath);
-  window.location.assign(authApi.loginUrl(role));
+  window.location.assign(authApi.loginUrl());
 }
 export function PublicLayout({ children }) {
   return (
@@ -30,7 +29,7 @@ export function PublicLayout({ children }) {
             </Box>
           </Typography>
           <Box sx={{ flex: 1 }} />
-          <Button variant="outlined" startIcon={<GitHubIcon />} component={Link} to="/login">
+          <Button variant="outlined" startIcon={<GitHubIcon />} onClick={() => startGithubLogin()}>
             Ingresar
           </Button>
         </Toolbar>

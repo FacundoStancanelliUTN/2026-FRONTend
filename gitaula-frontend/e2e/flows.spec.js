@@ -161,8 +161,8 @@ test('OAuth: recupera entrega directa, un solo canje en StrictMode y URL limpia'
 }) => {
   const state = await installApi(context, { authenticated: false });
   await page.goto('/entregas/5?origen=aviso');
-  await expect(page.getByRole('button', { name: 'Ingresar como docente' })).toBeVisible();
-  await page.getByRole('button', { name: 'Ingresar como docente' }).click();
+  await expect(page.getByRole('button', { name: 'Ingresar con GitHub' })).toBeVisible();
+  await page.getByRole('button', { name: 'Ingresar con GitHub' }).click();
   await expect(page).toHaveURL(/\/entregas\/5\?origen=aviso$/);
   await expect(page.getByRole('heading', { name: 'TP Arquitectura' })).toBeVisible();
   expect(state.exchangeCount).toBe(1);
@@ -197,7 +197,7 @@ test('conexión: error de /me permite reintento sin afirmar expiración', async 
   const state = await installApi(context, { meFail: true });
   await page.goto('/comisiones');
   await expect(page.getByText('No pudimos comprobar tu sesión')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Ingresar como docente' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Ingresar con GitHub' })).toHaveCount(0);
   state.meFail = false;
   await page.getByRole('button', { name: 'Reintentar' }).click();
   await expect(page.getByRole('heading', { name: 'Mis comisiones' })).toBeVisible();
@@ -291,7 +291,7 @@ test('sesión vencida por polling: login sin carga infinita y sin datos privados
   state.authenticated = false;
   await page.clock.fastForward(31_000);
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole('button', { name: 'Ingresar como docente' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ingresar con GitHub' })).toBeVisible();
   await expect(
     page.getByRole('button', { name: /Guardar evaluación|Elegí un resultado/ }),
   ).toHaveCount(0);
@@ -568,8 +568,7 @@ test('inicio público: landing sin sesión y 404 para rutas inexistentes', async
     page.getByRole('heading', { name: 'Tu cursada, conectada a GitHub.' }),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('button', { name: 'Ingresar como alumno' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Ingresar como docente' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ingresar con GitHub' })).toBeVisible();
   await page.goto('/ruta-inexistente');
   await expect(page.getByRole('heading', { name: 'No encontramos esta página' })).toBeVisible();
   await expect(page).toHaveURL(/\/ruta-inexistente$/);
