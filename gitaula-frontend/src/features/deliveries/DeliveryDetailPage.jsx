@@ -15,7 +15,7 @@ import {
 } from '@mui/material';
 import { useDelivery, useSubmitDelivery, useEvaluateDelivery, useSaveSubmission } from './hooks.js';
 import { EvaluationForm } from './EvaluationForm.jsx';
-import { ErrorState } from '../../shared/ui/ErrorState.jsx';
+import { PageErrorState } from '../../shared/ui/PageErrorState.jsx';
 import { LoadingState } from '../../shared/ui/LoadingState.jsx';
 import { PageHeader } from '../../shared/ui/PageHeader.jsx';
 import { StatusBadge } from '../../shared/ui/StatusBadge.jsx';
@@ -38,7 +38,7 @@ const nextActions = {
   REVIEWING: 'La entrega está siendo revisada.',
   CHANGES_REQUESTED: 'Revisá la devolución y enviá las correcciones.',
   APPROVED: 'La entrega está aprobada. Consultá los puntajes y la devolución de la evaluación.',
-  LATE: 'Venció el plazo. Consultá la política de entregas tardías del TP.',
+  LATE: 'Venció el plazo de esta entrega.',
 };
 const eventTitle = (event) =>
   actions[event.type] ??
@@ -53,11 +53,11 @@ export function DeliveryDetailPage() {
   const [tab, setTab] = useSectionNavigation(['evaluacion', 'actividad', 'metricas']);
   if (delivery.isPending) return <LoadingState />;
   if (delivery.isError && (!delivery.data || [403, 404].includes(delivery.error.status)))
-    return <ErrorState error={delivery.error} retry={delivery.refetch} />;
+    return <PageErrorState error={delivery.error} retry={delivery.refetch} />;
   const data = delivery.data;
   if (routeTeamId && Number(routeTeamId) !== data.teamId)
     return (
-      <ErrorState error={{ status: 404, message: 'La entrega no pertenece a este equipo.' }} />
+      <PageErrorState error={{ status: 404, message: 'La entrega no pertenece a este equipo.' }} />
     );
   const evaluation = data.evaluation;
   return (
@@ -92,6 +92,11 @@ export function DeliveryDetailPage() {
         {data.currentRole === 'TEACHER' && ['CREATED', 'IN_PROGRESS', 'LATE'].includes(data.status)
           ? 'Esta entrega del equipo está pendiente de presentación. Podrás evaluarla con su rúbrica cuando la envíen a revisión.'
           : (nextActions[data.status] ?? 'Consultá las acciones disponibles para esta entrega.')}
+        {data.status === 'LATE' &&
+          data.currentRole !== 'TEACHER' &&
+          (data.allowLate
+            ? ' Esta entrega admite presentaciones tardías: todavía podés enviarla.'
+            : ' Esta entrega no admite presentaciones tardías.')}
       </Alert>
       <Paper variant="outlined" sx={{ p: 2 }}>
         <Stack spacing={1.5}>
@@ -128,19 +133,21 @@ export function DeliveryDetailPage() {
         </Stack>
       </Paper>
       {data.repoError && <Alert severity="warning">{data.repoError}</Alert>}
-      {(data.description || data.rubric) && (
-        <Paper variant="outlined" sx={{ p: 2.5 }}>
-          <Stack spacing={2}>
-            <Typography variant="h3">Consigna y criterios de esta entrega</Typography>
-            {data.description && (
-              <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-                {data.description}
-              </Typography>
-            )}
-            <RubricSummary rubric={data.rubric} />
-          </Stack>
-        </Paper>
-      )}
+      <Paper variant="outlined" sx={{ p: 2.5 }}>
+        <Stack spacing={2}>
+          <Typography variant="h3">Consigna y criterios de esta entrega</Typography>
+          <Typography color="text.secondary">
+            Vencimiento: {calendarDate(data.dueDate)} (UTC) ·{' '}
+            {data.allowLate ? 'Admite presentaciones tardías' : 'No admite presentaciones tardías'}
+          </Typography>
+          {data.description && (
+            <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+              {data.description}
+            </Typography>
+          )}
+          <RubricSummary rubric={data.rubric} />
+        </Stack>
+      </Paper>
       {(data.submissionUrl || data.submissionNote) && (
         <Paper variant="outlined" sx={{ p: 2.5 }}>
           <Stack spacing={2}>

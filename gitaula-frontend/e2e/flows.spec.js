@@ -149,7 +149,8 @@ test('alumno: acciones propias, entrega y acceso denegado sin cerrar sesión', a
   await expect(page.getByText('La entrega está esperando una revisión docente.')).toBeVisible();
   state.forbiddenProject = true;
   await page.goto('/tps/3');
-  await expect(page.getByText('Acceso denegado')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No encontramos esta página' })).toBeVisible();
+  await expect(page.getByText('No tenés acceso a este TP.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Abrir menú de cuenta' })).toBeVisible();
   expect(state.authenticated).toBe(true);
 });
@@ -555,4 +556,27 @@ test('comisión: un rechazo de la organización conserva el formulario y permite
   await expect(page.getByRole('button', { name: 'Crear comisión', exact: true })).toBeEnabled();
   await expect(page).toHaveURL(/\/comisiones\/nueva$/);
   expect(pageErrors).toEqual([]);
+});
+
+test('inicio público: landing sin sesión y 404 para rutas inexistentes', async ({
+  context,
+  page,
+}) => {
+  await installApi(context, { authenticated: false });
+  await page.goto('/');
+  await expect(
+    page.getByRole('heading', { name: 'Tu cursada, conectada a GitHub.' }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('button', { name: 'Ingresar con GitHub' })).toBeVisible();
+  await page.goto('/ruta-inexistente');
+  await expect(page.getByRole('heading', { name: 'No encontramos esta página' })).toBeVisible();
+  await expect(page).toHaveURL(/\/ruta-inexistente$/);
+});
+
+test('404 con sesión: se muestra dentro de la aplicación', async ({ context, page }) => {
+  await installApi(context);
+  await page.goto('/ruta-inexistente');
+  await expect(page.getByRole('heading', { name: 'No encontramos esta página' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Abrir menú de cuenta' })).toBeVisible();
 });

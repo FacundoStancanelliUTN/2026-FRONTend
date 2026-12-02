@@ -115,3 +115,12 @@ it('rechaza una ruta que combina una entrega con otro equipo', () => {
   expect(screen.queryByRole('heading', { name: 'TP' })).not.toBeInTheDocument();
   expect(screen.queryByLabelText('Enlace de la presentación')).not.toBeInTheDocument();
 });
+it('muestra el vencimiento y la política de presentaciones tardías de la consigna', () => {
+  show({ ...data, dueDate: '2026-12-10', allowLate: false });
+  expect(screen.getByText(/No admite presentaciones tardías/)).toBeInTheDocument();
+});
+it('indica al alumno fuera de término si todavía puede presentar', () => {
+  show({ ...data, status: 'LATE', dueDate: '2026-11-01', allowLate: true });
+  expect(screen.getByText(/todavía podés enviarla/)).toBeInTheDocument();
+  expect(screen.getByText(/· Admite presentaciones tardías/)).toBeInTheDocument();
+});

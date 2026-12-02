@@ -9,6 +9,7 @@ import { usePagedSearch, useValidPage } from '../../shared/lib/usePagedSearch.js
 import { PageHeader } from '../../shared/ui/PageHeader.jsx';
 import { LoadingState } from '../../shared/ui/LoadingState.jsx';
 import { ErrorState } from '../../shared/ui/ErrorState.jsx';
+import { PageErrorState } from '../../shared/ui/PageErrorState.jsx';
 import { EmptyState } from '../../shared/ui/EmptyState.jsx';
 import { QueryWarning } from '../../shared/ui/QueryWarning.jsx';
 import { StatusBadge } from '../../shared/ui/StatusBadge.jsx';
@@ -23,7 +24,7 @@ export function TeamDeliveriesPage() {
   const team = useTeam(teamId);
   if (team.isPending) return <LoadingState />;
   if (!team.data || [403, 404].includes(team.error?.status))
-    return <ErrorState error={team.error} retry={team.refetch} />;
+    return <PageErrorState error={team.error} retry={team.refetch} />;
   return (
     <Stack spacing={3}>
       <QueryWarning query={team} />

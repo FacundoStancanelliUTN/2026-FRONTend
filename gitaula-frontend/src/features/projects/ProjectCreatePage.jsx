@@ -6,7 +6,7 @@ import { useCreateProject } from './hooks.js';
 import { ProjectForm } from './ProjectForm.jsx';
 import { PageHeader } from '../../shared/ui/PageHeader.jsx';
 import { LoadingState } from '../../shared/ui/LoadingState.jsx';
-import { ErrorState } from '../../shared/ui/ErrorState.jsx';
+import { PageErrorState } from '../../shared/ui/PageErrorState.jsx';
 export function ProjectCreatePage() {
   const { commissionId } = useParams();
   const navigate = useNavigate();
@@ -17,10 +17,11 @@ export function ProjectCreatePage() {
     navigate(`/tps/${project.id}`);
   });
   if (commission.isPending) return <LoadingState />;
-  if (commission.isError) return <ErrorState error={commission.error} retry={commission.refetch} />;
+  if (commission.isError)
+    return <PageErrorState error={commission.error} retry={commission.refetch} />;
   if (commission.data.role !== 'TEACHER')
     return (
-      <ErrorState
+      <PageErrorState
         error={{
           status: 403,
           message: 'Sólo docentes de esta comisión pueden crear trabajos prácticos.',

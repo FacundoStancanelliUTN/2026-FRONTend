@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { LoadingState } from '../../shared/ui/LoadingState.jsx';
 import { Route, Routes } from 'react-router-dom';
 import { RequireSession } from '../../features/auth/RequireSession.jsx';
-import { AppShell } from '../layout/AppShell.jsx';
+import { SessionLayout } from '../layout/SessionLayout.jsx';
 const LoginPage = lazy(() =>
   import('../../features/auth/LoginPage.jsx').then((module) => ({ default: module.LoginPage })),
 );
@@ -11,9 +11,9 @@ const AuthCallbackPage = lazy(() =>
     default: module.AuthCallbackPage,
   })),
 );
-const DashboardPage = lazy(() =>
-  import('../../features/dashboard/DashboardPage.jsx').then((module) => ({
-    default: module.DashboardPage,
+const HomePage = lazy(() =>
+  import('../../features/home/HomePage.jsx').then((module) => ({
+    default: module.HomePage,
   })),
 );
 const CommissionsPage = lazy(() =>
@@ -89,9 +89,9 @@ export default function App() {
     <Routes>
       <Route path="/login" element={page(LoginPage)} />
       <Route path="/auth/callback" element={page(AuthCallbackPage)} />
-      <Route element={<RequireSession />}>
-        <Route element={<AppShell />}>
-          <Route index element={page(DashboardPage)} />
+      <Route element={<SessionLayout />}>
+        <Route index element={page(HomePage)} />
+        <Route element={<RequireSession />}>
           <Route path="comisiones" element={page(CommissionsPage)} />
           <Route path="comisiones/nueva" element={page(CommissionCreatePage)} />
           <Route path="comisiones/:commissionId" element={page(CommissionDetailPage)} />
@@ -106,8 +106,8 @@ export default function App() {
           <Route path="notificaciones" element={page(NotificationsPage)} />
           <Route path="debug/github" element={page(GithubDebugPage)} />
         </Route>
+        <Route path="*" element={page(NotFoundPage)} />
       </Route>
-      <Route path="*" element={page(NotFoundPage)} />
     </Routes>
   );
 }

@@ -13,7 +13,7 @@ import {
 import { RepositoryStatus } from './RepositoryStatus.jsx';
 import { AddTeamMemberDialog } from './AddTeamMemberDialog.jsx';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog.jsx';
-import { ErrorState } from '../../shared/ui/ErrorState.jsx';
+import { PageErrorState } from '../../shared/ui/PageErrorState.jsx';
 import { LoadingState } from '../../shared/ui/LoadingState.jsx';
 import { PageHeader } from '../../shared/ui/PageHeader.jsx';
 import { StatusBadge } from '../../shared/ui/StatusBadge.jsx';
@@ -37,7 +37,7 @@ export function TeamDetailPage() {
   const provision = useProvisionRepository();
   if (team.isPending) return <LoadingState />;
   if (team.isError && (!team.data || [403, 404].includes(team.error.status)))
-    return <ErrorState error={team.error} retry={team.refetch} />;
+    return <PageErrorState error={team.error} retry={team.refetch} />;
   const data = team.data;
   const activeMutation =
     action?.type === 'leave'

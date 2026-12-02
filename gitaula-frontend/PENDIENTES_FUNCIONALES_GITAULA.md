@@ -98,7 +98,7 @@ Por eso, desactivar un participante no demuestra que haya perdido acceso al repo
 
 ### F03 — Validar en backend el cambio de un TP grupal a individual
 
-**Estado:** la protección está en el formulario; falta la comprobación equivalente al editar desde la API.  
+**Estado:** resuelto (01/12/2026). `ProjectService.updateProject` rechaza con HTTP 409 el cambio a individual mientras haya equipos con más de un integrante, bajo el mismo bloqueo del TP que toman las altas y reasignaciones. Prueba: `AcademicWorkflowIntegrationTest.projectCannotBecomeIndividualWhileATeamHasSeveralMembers`.  
 **Prioridad propuesta:** P1.  
 **Área:** backend y prueba de integración.
 
