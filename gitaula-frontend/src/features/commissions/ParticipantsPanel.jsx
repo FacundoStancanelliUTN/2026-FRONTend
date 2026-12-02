@@ -133,20 +133,22 @@ export function ParticipantsPanel({ commissionId, isTeacher, githubOrganization 
                         >
                           Cambiar a {participant.role === 'TEACHER' ? 'alumno' : 'docente'}
                         </Button>
-                        <Button
-                          onClick={() => {
-                            update.reset();
-                            setPending({
-                              participant,
-                              body: {
-                                role: participant.role,
-                                status: participant.status === 'ACTIVE' ? 'WITHDRAWN' : 'ACTIVE',
-                              },
-                            });
-                          }}
-                        >
-                          {participant.status === 'ACTIVE' ? 'Desactivar' : 'Reactivar'}
-                        </Button>
+                        {participant.userId !== user?.userId && (
+                          <Button
+                            onClick={() => {
+                              update.reset();
+                              setPending({
+                                participant,
+                                body: {
+                                  role: participant.role,
+                                  status: participant.status === 'ACTIVE' ? 'WITHDRAWN' : 'ACTIVE',
+                                },
+                              });
+                            }}
+                          >
+                            {participant.status === 'ACTIVE' ? 'Desactivar' : 'Reactivar'}
+                          </Button>
+                        )}
                       </Stack>
                     </TableCell>
                   )}
